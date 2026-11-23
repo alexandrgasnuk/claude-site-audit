@@ -30,7 +30,7 @@ Don't open anything else: raw data (HTML files, `walk.md`, `psi/`, `data/`, `tmp
 
 `findings.json` holds:
 - `findings`: each with `category`, `title`, `impact` (High, Medium or Low), `where`, `observed`, `why`, `recommendation`, and proof (`measurement`, `steps`, `error`, `evidence`, `screenshots`);
-- `minor`: smaller items, each `{category, text}` in one or two sentences, UX and UI ones with a `screenshot`;
+- `minor`: smaller items, each `{category, text}` in one or two sentences, UX, UI and FEATURE ones with a `screenshot`, some with an `example` picture from another shop;
 - `summary`.
 
 ## Judge each finding

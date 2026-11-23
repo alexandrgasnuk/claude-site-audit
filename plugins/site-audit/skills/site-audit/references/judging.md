@@ -42,6 +42,26 @@ Problems of one kind (fonts, images, delivery) make one finding together.
 
 Field data (CrUX) is what customers experience. When lab and field disagree (lab LCP 12 s, field 1.1 s), quote the field value and treat the lab number as a lead. Small Lighthouse items, such as a few KiB of cache lifetime or 10 ms of font display, never stand alone as findings.
 
+## Site search
+
+A query that finds nothing, or finds the wrong things first, is normal on any shop and never a finding on its own.
+- **One finding for search at most**, built on all the queries the Walker tried: how many found nothing or the wrong products, with two or three examples and the products the shop does sell for them.
+- **The recommendation is tuning or an assistant:**
+  - tune the search for this catalogue: synonyms and redirects for the missed words (Magento: Marketing → SEO & Search → Search Synonyms and Search Terms), typo tolerance, and the weight of the product name over the description;
+  - or add an AI shopping assistant that understands requests in shoppers' own words, such as "a pack for a three-day hike", and leads to matching products.
+  - When the shop already runs a search service or an assistant, recommend tuning it; don't suggest a second one.
+- **Impact** is Medium at most, unless search is broken: an error, or no result for a product name copied from the catalogue. That is a BUG.
+- Quote no figures on how much assistants raise sales unless sources.md has a checked source for them.
+
+## Express payments
+
+Express buttons are a well-proven feature on the team's projects. Recommend them only when they are missing; never when they are there.
+- **Missing everywhere:** no express button on the product page, in the cart or in checkout, and no wallet SDK loading (Apple Pay JS, Google Pay, PayPal SDK, or the Stripe, Braintree or Adyen express elements). A FEATURE finding, Medium: shoppers on phones skip typing the address and card. Name the methods the shop's payment provider already offers, when the `sdks` result shows the provider. Screenshot: the product page area under "Add to cart" on mobile; `example`: `express-buttons.png`.
+- **Only in checkout:** express buttons in checkout but not on the product page or in the cart. A `minor` item: add them under "Add to cart" and in the cart, so a shopper can buy one product in two taps. Screenshot: the area under "Add to cart"; `example`: `express-buttons.png`.
+- **SDK loaded, no button seen:** not a finding; the method may show for other browsers or saved cards.
+- **Apple Pay in Chrome:** when Chrome shows other express buttons but no Apple Pay, and `applePayJs` is false, add one `minor` item: since iOS 18, the Apple Pay JS SDK (1.2.0 or higher) lets shoppers in Chrome and other non-Safari browsers pay by scanning a code with their iPhone (sources.md). Say "not offered in Chrome"; we cannot see Safari, where it may already work. Screenshot: the express buttons in Chrome without Apple Pay; `example`: `apple-pay-qr.png`.
+- Quote no conversion figures for express payments unless sources.md has a checked source.
+
 ## UX and accessibility measurements
 
 The Walkers' measurements (contrast, tap targets, sticky bars, keyboard, labels) are facts with numbers, so they never count as generic advice.

@@ -186,19 +186,51 @@ Note also the opposite: no way back to the menu, search or cart on a long page, 
 - Add-to-cart feedback (mini-cart, message) and where it appears on a phone screen; delivery and stock information.
 - Reviews: the widget layout and styled form fields.
 - Layout shifts from reviews, prices or recommendation blocks.
-- Purchase options the shop lacks, such as express checkout, subscriptions or quote requests. Record them as feature ideas; the main session looks for the evidence.
+- Purchase options the shop lacks, such as subscriptions or quote requests. Record them as feature ideas; the main session looks for the evidence.
+- **Express payments:** run the snippet under "Express payments" below, here and again in the mini-cart, the cart and at the top of checkout.
 
 ## Search
 
 - Autocomplete speed and design, typo tolerance, and a helpful no-results page.
-- Terms customers would use for the shop's own product types: a condition, a use, a common misspelling. When one finds nothing, check whether the shop's product pages use that word. That is the proof.
+- Terms customers would use for the shop's own product types: a condition, a use, a common misspelling, and one natural-language request ("a light jacket for rain"). When one finds nothing, check whether the shop's product pages use that word. That is the proof.
+- Record every query with its result in one line: the number of results and whether the first ones fit. The main session judges the queries together, not one by one.
+- Note the search engine behind the box, from the network requests: Magento's own (`/search/ajax/suggest`, `catalogsearch`) or a service such as Algolia, Klevu or Doofinder; and whether the shop already has a chat or shopping assistant.
 
 ## Cart and checkout (guest)
 
 - **Cart:** the layout, where the totals sit, editing quantities, the coupon field.
 - **Checkout:** what a guest sees after "Proceed to Checkout", the number of steps, and payment and shipping methods with clear names. Fill in the test data from your rules (main country, valid postcode and address, "Test Audit", `audit-test@example.com`) so that shipping and payment methods appear, and walk up to the final button. Never press "Place order" or "Pay", enter no card details and no password, and leave terms and consent checkboxes unticked.
 - An error or "no shipping methods" counts only after the country and a valid postcode are filled in.
+- **Express payments:** the snippet under "Express payments", in the mini-cart, the cart and at the top of checkout.
 - **Account-only checkout:** this is usually deliberate. Record what a guest sees; the main session decides.
+
+## Express payments
+
+Express buttons (Apple Pay, Google Pay, PayPal, Shop Pay, Amazon Pay, Klarna) let a shopper pay without typing an address or card. Look for them on the product page under "Add to cart", in the mini-cart, in the cart and at the top of checkout. Never press one: they open payment or login windows.
+
+```js
+(() => {
+  const shown = sel => [...document.querySelectorAll(sel)].filter(e => e.getBoundingClientRect().width > 0).length;
+  const urls = [...document.scripts].map(s => s.src).concat(performance.getEntriesByType('resource').map(r => r.name));
+  const loaded = re => urls.some(u => re.test(u));
+  return {
+    buttons: {
+      applePay: shown('apple-pay-button, [class*="apple-pay" i], [id*="apple-pay" i], [aria-label*="Apple Pay" i]'),
+      googlePay: shown('[class*="gpay" i], [class*="google-pay" i], [id*="google-pay" i], [aria-label*="Google Pay" i]'),
+      paypal: shown('[class*="paypal" i], [id*="paypal" i], iframe[src*="paypal.com"]'),
+      providerFrames: shown('iframe[src*="js.stripe.com"], iframe[src*="braintree"], iframe[src*="adyen"], iframe[src*="klarna"], iframe[src*="amazon"]'),
+    },
+    sdks: {
+      applePayJs: loaded(/applepay\.cdn-apple\.com/), googlePay: loaded(/pay\.google\.com/), paypal: loaded(/paypal\.com\/sdk/),
+      stripe: loaded(/js\.stripe\.com/), braintree: loaded(/braintreegateway|braintree-api/), adyen: loaded(/adyen/),
+    },
+  };
+})()
+```
+
+- Confirm on a screenshot: buttons inside provider iframes (Stripe, Braintree, Adyen) are drawn by the provider, so the counts can miss or double them.
+- Incognito Chrome without a saved card often hides Google Pay, and Chrome shows Apple Pay only when the shop supports Apple Pay in other browsers. A wallet SDK that loads without a visible button means the method may still exist; record it as "SDK loaded, no button".
+- Record per place: which buttons are visible, which SDKs load.
 
 ## 404 and errors
 

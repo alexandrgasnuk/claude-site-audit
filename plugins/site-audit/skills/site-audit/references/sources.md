@@ -41,6 +41,10 @@ Re-check a source before quoting it if it was checked more than about a year ago
 
 - **Fastly for Magento 2, query parameters removed from the cache key:** the module's default list is in https://github.com/fastly/fastly-magento2/blob/master/etc/config.xml. In the ocusoft audit, `srsltid`, `msclkid` and `ttclid` were not on it. (checked 2026-11-16)
 
+## Payments
+
+- **Apple Pay in non-Safari browsers (Apple, WWDC24 "What's new in Wallet and Apple Pay"):** "Users on iOS 18 will be able to use Apple Pay on any non-Safari browser by simply scanning a code with their iPhone to securely and privately complete the payment." Also: "make sure you import the Apple Pay JavaScript SDK or update your existing version to 1.2.0 or higher." https://developer.apple.com/videos/play/wwdc2024/10108/ (checked 2026-11-23). Apple's "What's new" page: "Customers can easily initiate Apple Pay from any computer and securely complete payment on their iPhone by scanning a code." https://developer.apple.com/apple-pay/whats-new/ (checked 2026-11-23)
+
 ## Magento versions
 
 - **Support dates (Adobe Commerce):** end of standard support for 2.4.4 was April 12, 2025; 2.4.5 August 12, 2025; 2.4.6 August 11, 2026; 2.4.7 May 31, 2027; 2.4.8 May 31, 2028; 2.4.9 (released May 12, 2026) May 31, 2029. 2.4.4–2.4.6 have a one-time security-only period until May 31, 2027 (2.4.6 until May 31, 2028). The table lists nothing older than 2.4.4. https://experienceleague.adobe.com/en/docs/commerce-operations/release/planning/lifecycle-policy (page updated 2026-09-18, checked 2026-11-19)

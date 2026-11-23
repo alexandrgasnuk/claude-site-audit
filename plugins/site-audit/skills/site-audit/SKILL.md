@@ -56,7 +56,7 @@ Read both at the start of Step 1 when they exist; `<skill>/templates/custom.md` 
 These bind you and both subagents; the agent definitions repeat them.
 
 - **Clean session.** Run the audit in a fresh incognito window, where the Claude extension is allowed. Incognito windows share one session until all of them are closed, so each audit starts after every incognito window was closed. The session is clean when the cart is empty, no "recently viewed" block shows, and cookie or first-visit popups appear.
-- **Guest, up to the order.** Search, filter, sort, pick options and add to cart freely. In checkout, fill in what a real customer of the audited store would, so that shipping and payment methods appear: the store's main country, a valid postcode, city and street from a big city there, the name "Test Audit", the email `audit-test@example.com` (a reserved domain, so no one receives mail), and a phone number in the country's format. Never place the order: do not press the final "Place order", "Pay" or "Buy now" button, enter no card or payment details, and enter no password, since one creates an account. Leave terms and consent checkboxes unticked, since ticking one accepts terms; prove a blocked button through its `disabled` attribute. Accounts, newsletter and contact forms stay unsubmitted.
+- **Guest, up to the order.** Search, filter, sort, pick options and add to cart freely. In checkout, fill in what a real customer of the audited store would, so that shipping and payment methods appear: the store's main country, a valid postcode, city and street from a big city there, the name "Test Audit", the email `audit-test@example.com` (a reserved domain, so no one receives mail), and a phone number in the country's format. Never place the order: do not press the final "Place order", "Pay" or "Buy now" button or an express payment button (Apple Pay, Google Pay, PayPal and the like), enter no card or payment details, and enter no password, since one creates an account. Leave terms and consent checkboxes unticked, since ticking one accepts terms; prove a blocked button through its `disabled` attribute. Accounts, newsletter and contact forms stay unsubmitted.
 - **The audited store.** Every agent works in the one store chosen in Step 1, with its country selected wherever the site asks.
 - **Proof.** Observe any behaviour (motion, timing, a broken state) twice before recording it. In `why`, quote numbers only from your own measurements or from a named source with its link (Step 4, "Sources").
 - **Time-dependent UI.** For chat, opening hours and promotions, note the site's local time; a finding that depends on it gets a `caveat`, so sales re-check it before the call.
@@ -119,7 +119,7 @@ Each part covers desktop and mobile. Start each Walker with `subagent_type: "sit
     Part <N> of 3: <its page types>
     Tabs: desktop <id>, mobile <id> (<DevTools emulation of a named phone, or the frame from browser.md>)
     Pages: <the URLs for this part>
-    Search terms (part 2): <in the store's own language and script, taken from its category names and product titles: a product type it sells, a customer's word for a need it serves, a common misspelling in that language>
+    Search terms (part 2): <in the store's own language and script, taken from its category names and product titles: a product type it sells, a customer's word for a need it serves, a common misspelling in that language, one request in a shopper's own words>
     Leads: <facts from the scripts about these pages, such as the LCP element and LCP note on mobile, console errors, layout-shift culprits, a slow page>
     Site time zone: <zone>
     Custom rules: <the custom rules about walking and checks, or "none">
@@ -132,7 +132,7 @@ When a Walker returns, read only its part of `walk.md` (`sed -n` from its headin
 
 Read `references/judging.md` and `references/sources.md`. Then, from `notes.md`, `walk.md` and the script summaries, pick **up to 15** findings with the most impact on sales, conversion, speed, search visibility or trust. The strongest are problems a prospect can see for themselves in ten seconds, so sales can show them live, and measured problems with a named cause. A generic or unconfirmed item never fills a slot: when the site is genuinely clean, deliver fewer and say why in `summary`. Four or five findings is a guide, not a minimum; never invent one to reach it.
 
-**Never pad the list.** An item that is real but too small for a finding of its own goes to `minor`: one or two sentences each, up to eight. UX and UI items need a screenshot there too, so give each one to the Prover in Step 5. Give each main finding an `impact` of High, Medium or Low for the overview table: High costs sales or rankings now, Medium is clear friction, Low is worth fixing but not urgent.
+**Never pad the list.** An item that is real but too small for a finding of its own goes to `minor`: one or two sentences each, up to eight. UX, UI and FEATURE items need a screenshot there too, so give each one to the Prover in Step 5. Give each main finding an `impact` of High, Medium or Low for the overview table: High costs sales or rankings now, Medium is clear friction, Low is worth fixing but not urgent.
 
 - **One root cause per finding.** Observations that share one fix become one finding; different fixes make separate findings, so a recommendation listing unrelated fixes is several findings.
 - **Performance** usually yields 3–4 findings, one per cause, each with its own measurement (judging.md, "Performance causes").
@@ -164,16 +164,16 @@ Start the Prover with `subagent_type: "site-audit-prover"` and a prompt in this 
     Tabs: desktop <id>, mobile <id> (<how the mobile tab works>)
     Findings, one per line:
     <NN> — <title> — <URL> — <desktop|mobile> — show: <the state that must be on screen> — highlight: <element or CSS selector> — verify: <what to confirm first, when needed>
-    Minor items to shoot, one per line (UX and UI only; omit the block when there are none):
+    Minor items to shoot, one per line (UX, UI and FEATURE only; omit the block when there are none):
     m<N> — <text> — <URL> — <desktop|mobile> — show: <state> — highlight: <element>
 
 When it returns, open every screenshot: the problem must be visible and match the finding.
 - **Failed shots:** send them back to the Prover once more with SendMessage, then drop what still fails.
 - **Not reproduced:** a finding the Prover could not reproduce leaves the report, unless a measurement or the exact error text proves it.
 
-Add the files to `screenshots` in `findings.json`, and each minor item's file to its `screenshot`. A UX or UI minor item the Prover could not reproduce or shoot leaves the report.
+Add the files to `screenshots` in `findings.json`, and each minor item's file to its `screenshot`. A UX, UI or FEATURE minor item the Prover could not reproduce or shoot leaves the report.
 
-UX and UI findings and minor items always need a screenshot; `build_report.py` refuses them without one. For performance, console and SEO findings, the measurement, the exact error text or the script output is the proof; add a screenshot when it makes the point faster.
+UX, UI and FEATURE findings and minor items always need a screenshot; `build_report.py` refuses them without one. For a missing feature, the screenshot shows the place on this shop where it would be, such as the area under "Add to cart" without express buttons. For performance, console and SEO findings, the measurement, the exact error text or the script output is the proof; add a screenshot when it makes the point faster.
 
 **Done when** every finding has proof you have looked at yourself.
 
@@ -275,8 +275,9 @@ Rules the script enforces:
 - PERFORMANCE findings carry a `measurement` with `metric`, `value`, `page`, `device` and `tool`.
 - BUG findings carry `steps` to reproduce or the exact `error` text.
 - `psi` (top level): the saved `psi.py` JSON files of the three pages, home, category and product, as paths relative to the audit folder (`psi/<page>-mobile.json`, `psi/<page>-desktop.json`). The report ends with a "Performance data" section built from them: real-user Core Web Vitals and the lab results, with links to run PageSpeed Insights again. Quote performance numbers in findings from these same files, so the findings and the table agree.
-- UX and UI findings carry at least one screenshot.
-- `minor` (optional, top level): up to 8 items, each `{"category", "text"}` with the same categories and one or two sentences of text, plus `"screenshot": "shots/m<N>-<name>.png"`, required for UX and UI items and shown smaller under the item. The report shows them after the findings under "Also worth mentioning".
+- UX, UI and FEATURE findings carry at least one screenshot.
+- `example` (optional, in a finding or a minor item): a picture of how the feature looks on another shop, shown under the screenshots with the caption "Example from another shop". Copy it from `<skill>/templates/examples/` into `shots/` and give its path, such as `"example": "shots/express-buttons.png"`. judging.md says which item uses which file.
+- `minor` (optional, top level): up to 8 items, each `{"category", "text"}` with the same categories and one or two sentences of text, plus `"screenshot": "shots/m<N>-<name>.png"`, required for UX, UI and FEATURE items and shown smaller under the item, and an optional `example`. The report shows them after the findings under "Also worth mentioning".
 - `caveat` (optional): for a finding that depends on the time of day or a campaign, worded so the prospect can read it too, such as "Seen at 03:20 site time; during business hours the bar may not show." The report shows it as a note.
 
 Writing each finding, for a salesperson who reads it once, quickly, before a call. Short and plain beats complete: say the point once, with its strongest number, and stop.

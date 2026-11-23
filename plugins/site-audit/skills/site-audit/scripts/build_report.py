@@ -34,7 +34,8 @@ FIELD_METRICS = [("LARGEST_CONTENTFUL_PAINT_MS", "LCP"), ("INTERACTION_TO_NEXT_P
                  ("CUMULATIVE_LAYOUT_SHIFT_SCORE", "CLS")]
 LAB_METRICS = [("first-contentful-paint", "FCP"), ("largest-contentful-paint", "LCP"),
                ("total-blocking-time", "TBT"), ("cumulative-layout-shift", "CLS")]
-SHOT_REQUIRED = ("UX", "UI")  # visual problems: a screenshot is mandatory, in findings and in minor items
+SHOT_REQUIRED = ("UX", "UI", "FEATURE")  # a screenshot is mandatory, in findings and in minor items
+EXAMPLE_CAPTION = "Example from another shop:"
 PROOF = ["screenshots", "measurement", "steps", "error", "evidence"]
 MEASUREMENT = ["metric", "value", "page", "device", "tool"]
 CONFIG = os.path.expanduser("~/.config/site-audit/config.json")
@@ -154,6 +155,8 @@ def validate(doc, base_dir):
             errors.append(f"{label}: BUG needs 'steps' to reproduce or the exact 'error' text")
         if category in SHOT_REQUIRED and not f.get("screenshots"):
             errors.append(f"{label}: {category} needs a screenshot")
+        if f.get("example") and not os.path.isfile(os.path.join(base_dir, f["example"])):
+            errors.append(f"{label}: example not found: {f['example']}")
         for shot in f.get("screenshots") or []:
             if not os.path.isfile(os.path.join(base_dir, shot)):
                 errors.append(f"{label}: screenshot not found: {shot}")
@@ -173,8 +176,9 @@ def validate(doc, base_dir):
         shot = m.get("screenshot")
         if m["category"] in SHOT_REQUIRED and not shot:
             errors.append(f"{label}: {m['category']} needs a 'screenshot'")
-        if shot and not os.path.isfile(os.path.join(base_dir, shot)):
-            errors.append(f"{label}: screenshot not found: {shot}")
+        for key in ("screenshot", "example"):
+            if m.get(key) and not os.path.isfile(os.path.join(base_dir, m[key])):
+                errors.append(f"{label}: {key} not found: {m[key]}")
         if len(m["text"]) > 350:
             warnings.append(f"{label}: keep it to one or two sentences (now {len(m['text'])} characters)")
     if len(minor) > 8:
@@ -501,6 +505,9 @@ def build(doc, base_dir, out_path):
         for shot in f.get("screenshots") or []:
             d.image(os.path.join(base_dir, shot))
             shots += 1
+        if f.get("example"):
+            d.para(d.run(EXAMPLE_CAPTION, color="555555", size=18), indent=360, keep_next=True)
+            d.image(os.path.join(base_dir, f["example"]), max_w=4.5, max_h=3.5)
     if doc.get("minor"):
         d.para(d.run("Also worth mentioning", bold=True, size=26), keep_next=True, before=600, after=60)
         d.para(d.run("Smaller items that did not make the main list.", color="555555", size=20), after=120)
@@ -511,6 +518,9 @@ def build(doc, base_dir, out_path):
             if m.get("screenshot"):
                 d.image(os.path.join(base_dir, m["screenshot"]), indent=720, max_w=4.5, max_h=4.0)
                 shots += 1
+            if m.get("example"):
+                d.para(d.run(EXAMPLE_CAPTION, color="555555", size=18), indent=720, keep_next=True)
+                d.image(os.path.join(base_dir, m["example"]), indent=720, max_w=3.5, max_h=3.0)
     if doc.get("psi"):
         psi_section(d, psi_rows(doc["psi"], base_dir))
     d.save(out_path)
