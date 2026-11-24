@@ -254,6 +254,10 @@ def basics(audits, limit):
     if images:
         line = f"- Images: {len(images)} files, {weight(images)} ({kinds(images)})"
         heavy = [x for x in images if (x.get("transferSize") or 0) > 200 * 1024]
+        legacy = [x for x in images if file_format(x) in ("jpeg", "png", "gif", "bmp")
+                  and (x.get("transferSize") or 0) > 8 * 1024]
+        if legacy:
+            line += f"; ✗ not WebP/AVIF: {len(legacy)} files, {weight(legacy)}: {listing(legacy, limit)}"
         if heavy:
             line += f"; ✗ over 200 KiB: {listing(heavy, limit)}"
         out.append(line)

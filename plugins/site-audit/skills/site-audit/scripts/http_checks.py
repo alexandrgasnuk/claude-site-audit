@@ -8,6 +8,11 @@ Usage:
 --pages: more pages (category, product) whose cached and uncached server response
 times are measured, so no one has to time them with curl.
 
+Image formats: for the home page and each --pages page, the image URLs in the HTML
+(src, srcset, lazy-loading data attributes, Page Builder backgrounds) are requested
+with a browser's Accept header, and the served Content-Type is counted. The type the
+server sends counts, not the file extension: CDNs often serve WebP under a .jpg URL.
+
 Prints a compact summary; with --out it also saves http_checks.json there.
 Standard library only.
 """
@@ -39,7 +44,7 @@ def rand(n=10):
     return "".join(random.choices(string.ascii_lowercase + string.digits, k=n))
 
 
-def request(url, read_body=False):
+def request(url, read_body=False, method="GET", extra=None):
     """One GET without following redirects, on a new connection, as a first-time visitor (no cookies).
     ttfb_ms includes DNS, TCP and TLS; server_ms is from the request sent to the first byte (server time plus one
     round trip). Requests that read the body ask for gzip only, which the standard library can decode; timing
@@ -50,12 +55,12 @@ def request(url, read_body=False):
         conn = http.client.HTTPSConnection(parts.netloc, timeout=30, context=ssl.create_default_context())
     else:
         conn = http.client.HTTPConnection(parts.netloc, timeout=30)
-    headers = dict(HEADERS, **({"Accept-Encoding": "gzip"} if read_body else {}))
+    headers = dict(HEADERS, **({"Accept-Encoding": "gzip"} if read_body else {}), **(extra or {}))
     start = time.perf_counter()
     try:
         conn.connect()
         sent = time.perf_counter()
-        conn.request("GET", path, headers=headers)
+        conn.request(method, path, headers=headers)
         resp = conn.getresponse()
         now = time.perf_counter()
         ttfb, server = round((now - start) * 1000), round((now - sent) * 1000)
@@ -128,6 +133,52 @@ def cache_state(headers):
     if headers.get("age", "").isdigit() and int(headers["age"]) > 0:
         return "HIT"
     return "?"
+
+
+IMG_ACCEPT = {"Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"}
+IMG_URL = re.compile(r'(?:https?:)?(?:\\?/){2}[^\s"\'<>,()]+?\.(?:jpe?g|png|gif|webp|avif)(?:\?[^\s"\'<>,()]*)?'
+                     r'|(?<=["\'\s,(])/[^\s"\'<>,()]+?\.(?:jpe?g|png|gif|webp|avif)(?:\?[^\s"\'<>,()]*)?', re.I)
+LEGACY = ("jpeg", "png", "gif", "bmp")
+
+
+def image_formats(page_url, html, limit=30):
+    """Served formats and sizes of the images a page references; small icons and SVG are left out."""
+    urls = []
+    for raw in IMG_URL.findall(html.replace("\\/", "/")):
+        url = urllib.parse.urljoin(page_url, raw.replace("&amp;", "&"))
+        if url.startswith("http") and url not in urls and not re.search(r"(?:placeholder|spacer|blank|loader)", url, re.I):
+            urls.append(url)
+    # shop content first (products, categories, banners), theme files last
+    urls.sort(key=lambda u: 0 if re.search(r"/media/(?:catalog|wysiwyg)/", u) else 1 if "/media/" in u else 2)
+    rows = []
+    for url in urls[:limit]:
+        r = request(url, method="HEAD", extra=IMG_ACCEPT)
+        if r["status"] in (403, 405, 501) or not r["headers"].get("content-type"):
+            r = request(url, extra=IMG_ACCEPT)  # headers only; the body is not read
+        if r["status"] != 200:
+            continue
+        kind = r["headers"].get("content-type", "?").split(";")[0].split("/")[-1].lower().replace("jpg", "jpeg")
+        length = int(r["headers"].get("content-length") or 0)
+        if kind == "svg+xml" or (length and length < 8 * 1024):
+            continue
+        rows.append({"url": url, "type": kind, "bytes": length})
+    return rows, len(urls)
+
+
+def formats_line(path, rows, found):
+    if not rows:
+        return f"  {path}: no images checked ({found} image URLs in the HTML)"
+    kinds = Counter(r["type"] for r in rows)
+    line = f"  {path}: {len(rows)} images checked of {found} in the HTML — " + ", ".join(f"{k} ×{v}" for k, v in kinds.most_common())
+    legacy = sorted((r for r in rows if r["type"] in LEGACY), key=lambda r: -r["bytes"])
+    if legacy:
+        total = sum(r["bytes"] for r in legacy)
+        names = ", ".join(f"{urllib.parse.urlsplit(r['url']).path.rsplit('/', 1)[-1][:40]} {r['bytes'] // 1024} KiB"
+                          for r in legacy[:4])
+        line += f"; ✗ {len(legacy)} not WebP/AVIF ({total // 1024} KiB): {names}"
+    else:
+        line += "; ✓ all WebP/AVIF"
+    return line
 
 
 def page_verdict(state, cached_ms, uncached_ms, uncached_state="?"):
@@ -268,6 +319,15 @@ def main():
                        f" → {page_verdict(cache_state(cached['headers']), cached['server_ms'], times, cache_state(uncached[0]['headers']))}")
             data["pages"].append({"url": url, "cached_ms": cached["server_ms"], "cached_state": cache_state(cached["headers"]),
                                   "uncached_ms": times, "uncached_state": cache_state(uncached[0]["headers"])})
+
+    out.append("Image formats (served Content-Type with a browser's Accept header; icons under 8 KiB and SVG left out):")
+    data["images"] = {}
+    for url in [home] + args.pages:
+        page = first if url == home else request(url, read_body=True)
+        rows, found = image_formats(url, page["body"].decode("utf-8", "replace"))
+        path = urllib.parse.urlsplit(url).path or "/"
+        out.append(formats_line(path, rows, found))
+        data["images"][path] = rows
 
     if args.out:
         os.makedirs(args.out, exist_ok=True)
