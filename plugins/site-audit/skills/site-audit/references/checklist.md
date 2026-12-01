@@ -199,7 +199,7 @@ Note also the opposite: no way back to the menu, search or cart on a long page, 
 ## Cart and checkout (guest)
 
 - **Cart:** the layout, where the totals sit, editing quantities, the coupon field.
-- **Checkout:** what a guest sees after "Proceed to Checkout", the number of steps, and payment and shipping methods with clear names. Fill in the test data from your rules (main country, valid postcode and address, "Test Audit", `audit-test@example.com`) so that shipping and payment methods appear, and walk up to the final button. Never press "Place order" or "Pay", enter no card details and no password, and leave terms and consent checkboxes unticked.
+- **Checkout:** enter it only by clicking the cart's main "Proceed to Checkout" button, and note the URL and whatever it opens (a one-step checkout, a sign-in popup). Then record what a guest sees there, the number of steps, and payment and shipping methods with clear names. Fill in the test data from your rules (main country, valid postcode and address, "Test Audit", `audit-test@example.com`) so that shipping and payment methods appear, and walk up to the final button. Never press "Place order" or "Pay", enter no card details and no password, and leave terms and consent checkboxes unticked.
 - An error or "no shipping methods" counts only after the country and a valid postcode are filled in.
 - **Express payments:** the snippet under "Express payments", in the mini-cart, the cart and at the top of checkout.
 - **Account-only checkout:** this is usually deliberate. Record what a guest sees; the main session decides.

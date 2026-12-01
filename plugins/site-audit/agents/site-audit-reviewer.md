@@ -41,6 +41,7 @@ For each finding, imagine the prospect's developer reading it. **Drop** it when 
 - **"We already do that."** The recommendation describes what the site already does, such as Google tags that GTM already loads (`gtm=` in their URLs).
 - **"That is how the platform works."** It is on the "Not findings" list in judging.md.
 - **"That proves nothing."** The claim goes further than its proof: a lab-only number presented as what shoppers get, field TTFB presented as server time, something seen only by Lighthouse presented as fact, a total or count that the evidence does not show.
+- **"That is our choice."** A business decision listed in judging.md: account-only checkout, the set of payment methods, offers added to the cart, a chat that opens by itself.
 - **"That is generic."** Advice that fits any shop and names nothing measured on this one, or advice on the "Recommendations to avoid" list in judging.md, such as rebuilding or migrating the theme.
 
 **Move to minor** a finding that is valid but small: real, yet a shop owner would not spend money on it now.
