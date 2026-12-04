@@ -79,3 +79,12 @@ Check these before citing them:
 - **PHP end of life:** PHP 7.2 EOL "30 Nov 2020", last release 7.2.34; "using older versions may expose you to security vulnerabilities and bugs that have been fixed in more recent versions of PHP." https://www.php.net/eol.php (checked 2026-11-19)
 - **Magento 2.3 end of support:** "Regular support for the 2.3 release line ended on September 8, 2022." https://experienceleague.adobe.com/en/docs/commerce-operations/release/versions (checked 2026-11-19). Lifecycle policy: staying on an unsupported version "puts your store at risk of security vulnerabilities". https://experienceleague.adobe.com/en/docs/commerce-operations/release/planning/lifecycle-policy (checked 2026-11-19)
 - **Magento PHP requirements (composer.json):** 2.3.4–2.3.6 "~7.1.3||~7.2.0||~7.3.0"; 2.3.7 and 2.4.0 "~7.3.0||~7.4.0" (github.com/magento/magento2, tags; checked 2026-11-18). A shop on PHP 7.2 runs Magento 2.3.6 or older.
+## Added 2026-12-02
+
+- **srsltid (Google Merchant Center auto-tagging):** "When someone clicks a product on Google Search leading to your online store, auto-tagging adds a bit of additional information to the URLs - specifically a parameter called srsltid." Also: "Auto-tagging is turned on by default for new accounts." https://support.google.com/merchants/answer/15191080?hl=en (checked 2026-12-02)
+
+## Added 2026-12-03
+
+- **Sitemaps should list canonical URLs (Google, Build a sitemap):** "Include the URLs in your sitemap that you want to see in Google's search results." Also: "choose the URL you prefer and include that in the sitemap instead of all URLs that lead to the same content." https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap (checked 2026-12-03)
+- **Sitemap as a canonical signal (Google, consolidate duplicate URLs):** "All pages listed in a sitemap are suggested as canonicals;" and don't specify one URL in a sitemap but a different one for the same page with rel="canonical". https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls (checked 2026-12-03)
+- **Universal Analytics shut down (Google Analytics Help, "Google Analytics 4 has replaced Universal Analytics"):** "Starting July 1, 2023:" "Standard Universal Analytics properties stopped processing hits". 360 properties without a current order "stopped processing data starting on July 1, 2023"; those with one had an extension to July 1, 2024. https://support.google.com/analytics/answer/11583528?hl=en (checked 2026-12-03)

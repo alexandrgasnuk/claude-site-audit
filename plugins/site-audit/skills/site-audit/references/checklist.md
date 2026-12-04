@@ -38,6 +38,12 @@ Run this with `javascript_tool` on home, category and product, right after a fre
     firstScreenImages: shown.filter(i => top(i) < vh).slice(0, 4).map(i => `${file(i.currentSrc || i.src)} ${i.naturalWidth}px`),
     preconnects: [...document.querySelectorAll('link[rel~="preconnect"], link[rel~="dns-prefetch"]')].map(l => `${l.rel} ${host(l.href)}`),
     stylesheetsInHead: document.head.querySelectorAll('link[rel~="stylesheet"]:not([media="print"])').length,
+    scriptPreloads: document.querySelectorAll('link[rel~="preload"][as="script"], link[rel~="modulepreload"]').length,
+    sliderLibs: Object.fromEntries(Object.entries({
+      swiper: /swiper/i, glider: /glider/i, slick: /slick/i, splide: /splide/i, owl: /owl\.carousel|owlcarousel/i,
+      flickity: /flickity/i, tinySlider: /tiny-slider/i, keen: /keen-slider/i
+    }).map(([k, re]) => [k, performance.getEntriesByType('resource').filter(r => re.test(r.name)).map(r => host(r.name))])
+      .filter(([, a]) => a.length)),
     inlineCssKiB: Math.round([...document.querySelectorAll('style')].reduce((n, s) => n + s.textContent.length, 0) / 1024),
     syncScriptsInHead: cap(sync.filter(s => document.head.contains(s)).map(s => file(s.src))),
     syncScriptsInContent: cap(sync.filter(s => !document.head.contains(s) && beforeEnd(s)).map(s => file(s.src))),
@@ -64,7 +70,10 @@ What the result shows:
 - `preconnects`: more than four, or none for the hosts of first-screen files (image CDN, fonts).
 - `syncScriptsInHead`, `syncScriptsInContent`: scripts without `defer` or `async`, in `<head>` or before the end of the content. At each one the browser stops building the page until the script downloads and runs, so nothing below it appears meanwhile.
 - `inlineJsInHeadKiB`: large inline scripts in `<head>` hold the browser in the same way while they run.
-- `stylesheetsInHead`, `inlineCssKiB`: several stylesheets and no inline critical CSS hold back the first paint.
+- `stylesheetsInHead`, `inlineCssKiB`: several stylesheets and no inline critical CSS hold back the first paint. Note the file names of stylesheets a page does not need, such as payment-wallet CSS on the home page.
+- `scriptPreloads`: scripts preloaded in `<head>`. A script moved to the page end or marked `defer` but also preloaded still downloads first, competing with the first-screen image.
+- `sliderLibs`: slider and carousel libraries the page loaded, with their hosts. Two libraries for one job (Swiper and Glider), or one from a public CDN such as cdn.jsdelivr.net, is evidence for a finding; note which block uses each and whether its `<script>` sits right before the first-screen banner without `defer`.
+- On a Hyvä theme, record every stylesheet and every synchronous script by name: Hyvä's own baseline is one `styles.css` and deferred Alpine.js, so each extra file was added by the shop.
 - `iframes`, `videos`: players and maps that load before anyone asks for them, and autoplay video without a poster.
 
 ## UX and accessibility measurements (browser)
