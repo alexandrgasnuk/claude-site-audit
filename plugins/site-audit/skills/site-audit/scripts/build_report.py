@@ -35,7 +35,51 @@ FIELD_METRICS = [("LARGEST_CONTENTFUL_PAINT_MS", "LCP"), ("INTERACTION_TO_NEXT_P
 LAB_METRICS = [("first-contentful-paint", "FCP"), ("largest-contentful-paint", "LCP"),
                ("total-blocking-time", "TBT"), ("cumulative-layout-shift", "CLS")]
 SHOT_REQUIRED = ("UX", "UI", "FEATURE")  # a screenshot is mandatory, in findings and in minor items
-EXAMPLE_CAPTION = "Example from another shop:"
+# Report labels by "lang" in findings.json. The text of the findings is written in that language too.
+LABELS = {
+    "en": {},
+    "uk": {
+        "Audit of {site}": "Аудит сайту {site}", "Date": "Дата", "Platform": "Платформа",
+        "Pages reviewed": "Переглянуті сторінки", "Tools": "Інструменти",
+        "Findings at a glance": "Коротко про знахідки", "#": "№", "Type": "Тип", "Finding": "Знахідка",
+        "Impact": "Вплив", "Where": "Де", "Observed": "Що видно", "Why it matters": "Чому це важливо",
+        "Recommendation": "Рекомендація", "Note": "Примітка", "Measured": "Виміряно",
+        "Steps to reproduce:": "Як відтворити:", "Error": "Помилка",
+        "Example from another shop:": "Приклад з іншого магазину:",
+        "Also worth mentioning": "Також варто згадати",
+        "Smaller items that did not make the main list.": "Дрібніші пункти, що не ввійшли до основного списку.",
+        "High": "Високий", "Medium": "Середній", "Low": "Низький",
+        "PERFORMANCE": "ШВИДКОДІЯ", "BUG": "ПОМИЛКА", "ACCESSIBILITY": "ДОСТУПНІСТЬ", "FEATURE": "ФУНКЦІЯ",
+        "Mobile": "Мобільний", "Desktop": "Десктоп",
+        "Performance data": "Дані про швидкодію", "Real users: Core Web Vitals": "Реальні користувачі: Core Web Vitals",
+        "What Chrome users of this site experienced over the last 28 days (75th percentile, Chrome UX Report). "
+        "Google uses these numbers to judge Core Web Vitals.":
+            "Що бачили користувачі Chrome на цьому сайті за останні 28 днів (75-й перцентиль, Chrome UX Report). "
+            "За цими числами Google оцінює Core Web Vitals.",
+        "Page": "Сторінка", "Device": "Пристрій", "Data for": "Дані для", "Whole site": "Весь сайт",
+        "this page": "ця сторінка", "whole site": "весь сайт", "no data": "немає даних",
+        "whole site (too few visits for page data)": "весь сайт (замало відвідувань для даних сторінки)",
+        "Lab test: Lighthouse": "Лабораторний тест: Lighthouse", "Score": "Оцінка",
+        "A synthetic load on Google's servers, the phone test on an emulated mid-range phone and a throttled "
+        "mobile connection. ":
+            "Синтетичне завантаження на серверах Google; мобільний тест — на емульованому телефоні середнього рівня "
+            "з уповільненим мобільним з'єднанням. ",
+        "Median of {runs} runs. ": "Медіана {runs} запусків. ",
+        "Lab results vary from run to run, so a new test shows close but not identical numbers.":
+            "Лабораторні результати трохи відрізняються від запуску до запуску, тож новий тест покаже близькі, "
+            "але не ідентичні числа.",
+        "Source: Google PageSpeed Insights, Lighthouse {versions}, {dates}. Run the test yourself:":
+            "Джерело: Google PageSpeed Insights, Lighthouse {versions}, {dates}. Перевірте самі:",
+    },
+}
+LANG = "en"
+
+
+def t(text, **values):
+    """`text` in the report's language, with `values` filled in."""
+    return LABELS[LANG].get(text, text).format(**values)
+
+
 PROOF = ["screenshots", "measurement", "steps", "error", "evidence"]
 MEASUREMENT = ["metric", "value", "page", "device", "tool"]
 CONFIG = os.path.expanduser("~/.config/site-audit/config.json")
@@ -108,6 +152,8 @@ def xml_text(text):
 
 def validate(doc, base_dir):
     errors, warnings = [], []
+    if doc.get("lang", "en") not in LABELS:
+        errors.append(f"top level: 'lang' must be one of {', '.join(LABELS)}")
     for key in ("site", "date"):
         if not str(doc.get(key, "")).strip():
             errors.append(f"top level: '{key}' is required")
@@ -420,13 +466,13 @@ def psi_section(d, rows):
     def cell(pair):
         text, rating = pair
         return (d.run(text, size=19), RATING_COLORS.get(rating)) if rating else d.run(text, size=19)
-    head = lambda *names: [d.run(n, bold=True, size=19) for n in names]
+    head = lambda *names: [d.run(t(n), bold=True, size=19) for n in names]
     page = lambda r: d.run(clip(r["page"], 40), size=19)
-    device = lambda r: d.run(r["device"].capitalize(), size=19)
-    d.para(d.run("Performance data", bold=True, size=26), keep_next=True, before=600, after=60)
-    d.para(d.run("Real users: Core Web Vitals", bold=True), keep_next=True, before=120, after=60)
-    d.para(d.run("What Chrome users of this site experienced over the last 28 days (75th percentile, Chrome UX "
-                 "Report). Google uses these numbers to judge Core Web Vitals.", color="555555", size=20),
+    device = lambda r: d.run(t(r["device"].capitalize()), size=19)
+    d.para(d.run(t("Performance data"), bold=True, size=26), keep_next=True, before=600, after=60)
+    d.para(d.run(t("Real users: Core Web Vitals"), bold=True), keep_next=True, before=120, after=60)
+    d.para(d.run(t("What Chrome users of this site experienced over the last 28 days (75th percentile, Chrome UX "
+                   "Report). Google uses these numbers to judge Core Web Vitals."), color="555555", size=20),
            keep_next=True, after=120)
     table, site_rows = [head("Page", "Device", "LCP", "INP", "CLS", "Data for")], set()
     for r in rows:
@@ -434,17 +480,17 @@ def psi_section(d, rows):
             if r["device"] in site_rows:
                 continue
             site_rows.add(r["device"])
-            label, scope = d.run("Whole site", size=19), "whole site (too few visits for page data)"
+            label, scope = d.run(t("Whole site"), size=19), "whole site (too few visits for page data)"
         else:
             label, scope = page(r), r["field_scope"]
         table.append([label, device(r)] + [cell(r["field"].get(m, ("-", None))) for m in ("LCP", "INP", "CLS")]
-                     + [d.run(scope, size=19)])
+                     + [d.run(t(scope), size=19)])
     d.table([3000, 1100, 1300, 1300, 1300, 2080], table)
     runs = max(r["runs"] for r in rows)
-    d.para(d.run("Lab test: Lighthouse", bold=True), keep_next=True, before=240, after=60)
-    d.para(d.run(f"A synthetic load on Google's servers, the phone test on an emulated mid-range phone and a "
-                 f"throttled mobile connection. {'Median of ' + str(runs) + ' runs. ' if runs > 1 else ''}"
-                 "Lab results vary from run to run, so a new test shows close but not identical numbers.",
+    d.para(d.run(t("Lab test: Lighthouse"), bold=True), keep_next=True, before=240, after=60)
+    d.para(d.run(t("A synthetic load on Google's servers, the phone test on an emulated mid-range phone and a "
+                   "throttled mobile connection. ") + (t("Median of {runs} runs. ", runs=runs) if runs > 1 else "")
+                 + t("Lab results vary from run to run, so a new test shows close but not identical numbers."),
                  color="555555", size=20), keep_next=True, after=120)
     table = [head("Page", "Device", "Score", "FCP", "LCP", "TBT", "CLS")]
     for r in rows:
@@ -452,74 +498,76 @@ def psi_section(d, rows):
     d.table([2780, 1100, 1000, 1300, 1300, 1300, 1300], table)
     dates = sorted({r["date"] for r in rows if r["date"]})
     versions = sorted({str(r["version"]) for r in rows if r["version"]})
-    d.para(d.run(f"Source: Google PageSpeed Insights, Lighthouse {', '.join(versions)}, {', '.join(dates)}. "
-                 "Run the test yourself:", color="555555", size=20), before=120, after=40)
+    d.para(d.run(t("Source: Google PageSpeed Insights, Lighthouse {versions}, {dates}. Run the test yourself:",
+                   versions=", ".join(versions), dates=", ".join(dates)), color="555555", size=20), before=120, after=40)
     links = d.new_list(2)
     for url in dict.fromkeys(r["url"] for r in rows):
         d.para(d.rich("https://pagespeed.web.dev/analysis?url=" + urllib.parse.quote(url, safe=""), size=19), num=links)
 
 
 def build(doc, base_dir, out_path):
+    global LANG
+    LANG = doc.get("lang", "en")
     d = Docx()
-    d.para(d.run(f"Audit of {doc['site']}"), style="Title")
+    d.para(d.run(t("Audit of {site}", site=doc["site"])), style="Title")
     for label, key in (("Date", "date"), ("Platform", "platform"), ("Pages reviewed", "scope"), ("Tools", "tools")):
         if doc.get(key):
-            d.para(d.run(f"{label}: ", bold=True, color="555555", size=20)
+            d.para(d.run(f"{t(label)}: ", bold=True, color="555555", size=20)
                    + d.rich(doc[key], color="555555", size=20), after=40)
     if doc.get("summary"):
         d.para(d.rich(doc["summary"]), before=240, after=120)
-    d.para(d.run("Findings at a glance", bold=True, size=26), keep_next=True, before=240, after=120)
-    rows = [[d.run(h, bold=True, size=20) for h in ("#", "Type", "Finding", "Impact")]]
+    d.para(d.run(t("Findings at a glance"), bold=True, size=26), keep_next=True, before=240, after=120)
+    rows = [[d.run(t(h), bold=True, size=20) for h in ("#", "Type", "Finding", "Impact")]]
     for n, f in enumerate(doc["findings"], 1):
         impact = f.get("impact") or "-"
-        rows.append([d.run(str(n), size=20), (d.run(f["category"], bold=True, size=18), CATEGORY_COLORS[f["category"]]),
-                     d.run(f["title"], size=20), (d.run(impact, bold=True, size=20), IMPACT_COLORS.get(impact))])
+        rows.append([d.run(str(n), size=20), (d.run(t(f["category"]), bold=True, size=18), CATEGORY_COLORS[f["category"]]),
+                     d.run(f["title"], size=20), (d.run(t(impact), bold=True, size=20), IMPACT_COLORS.get(impact))])
     d.table([500, 1900, 6280, 1400], rows)
     bullets = d.new_list(2)
     shots = 0
     for f in doc["findings"]:
-        tag = d.run(f" {f['category']} ", bold=True, fill=CATEGORY_COLORS[f["category"]])
+        tag = d.run(f" {t(f['category'])} ", bold=True, fill=CATEGORY_COLORS[f["category"]])
         d.para(tag + d.run("  ") + d.run(f["title"], bold=True, size=24), num=1, keep_next=True, before=480, after=120)
         if f.get("impact"):
-            d.para(d.run("Impact: ", bold=True) + d.run(f" {f['impact']} ", bold=True, fill=IMPACT_COLORS[f["impact"]]),
+            d.para(d.run(f"{t('Impact')}: ", bold=True) + d.run(f" {t(f['impact'])} ", bold=True, fill=IMPACT_COLORS[f["impact"]]),
                    indent=360)
         for label, key in (("Where", "where"), ("Observed", "observed"),
                            ("Why it matters", "why"), ("Recommendation", "recommendation")):
-            d.para(d.run(f"{label}: ", bold=True) + d.rich(f[key]), indent=360)
+            d.para(d.run(f"{t(label)}: ", bold=True) + d.rich(f[key]), indent=360)
         if f.get("caveat"):
-            d.para(d.run("Note: ", bold=True, color="B45F06") + d.rich(f["caveat"], color="B45F06"), indent=360)
+            d.para(d.run(f"{t('Note')}: ", bold=True, color="B45F06") + d.rich(f["caveat"], color="B45F06"), indent=360)
         m = f.get("measurement")
         if m:
             line = f"{m['metric']}: {m['value']} — {m['device']}, {m['tool']}"
             line += (f", {m['date']}" if m.get("date") else "") + f" — {m['page']}"
-            d.para(d.run("Measured: ", bold=True) + d.rich(line), indent=360)
+            d.para(d.run(f"{t('Measured')}: ", bold=True) + d.rich(line), indent=360)
         if f.get("steps"):
-            d.para(d.run("Steps to reproduce:", bold=True), indent=360, keep_next=True)
+            d.para(d.run(t("Steps to reproduce:"), bold=True), indent=360, keep_next=True)
             steps = d.new_list(1)
             for step in f["steps"]:
                 d.para(d.rich(step), num=steps)
         if f.get("error"):
-            d.para(d.run("Error: ", bold=True) + d.run(f["error"], mono=True, size=18), indent=360)
+            d.para(d.run(f"{t('Error')}: ", bold=True) + d.run(f["error"], mono=True, size=18), indent=360)
         for line in f.get("evidence") or []:
             d.para(d.rich(line), num=bullets)
         for shot in f.get("screenshots") or []:
             d.image(os.path.join(base_dir, shot))
             shots += 1
         if f.get("example"):
-            d.para(d.run(EXAMPLE_CAPTION, color="555555", size=18), indent=360, keep_next=True)
+            d.para(d.run(t("Example from another shop:"), color="555555", size=18), indent=360, keep_next=True)
             d.image(os.path.join(base_dir, f["example"]), max_w=4.5, max_h=3.5)
     if doc.get("minor"):
-        d.para(d.run("Also worth mentioning", bold=True, size=26), keep_next=True, before=600, after=60)
-        d.para(d.run("Smaller items that did not make the main list.", color="555555", size=20), after=120)
+        d.para(d.run(t("Also worth mentioning"), bold=True, size=26), keep_next=True, before=600, after=60)
+        d.para(d.run(t("Smaller items that did not make the main list."), color="555555", size=20), after=120)
         minor = d.new_list(2)
         for m in doc["minor"]:
-            d.para(d.run(f" {m['category']} ", bold=True, size=18, fill=CATEGORY_COLORS[m["category"]])
+            d.para(d.run(f" {t(m['category'])} ", bold=True, size=18, fill=CATEGORY_COLORS[m["category"]])
                    + d.run("  ") + d.rich(m["text"]), num=minor)
             if m.get("screenshot"):
                 d.image(os.path.join(base_dir, m["screenshot"]), indent=720, max_w=4.5, max_h=4.0)
                 shots += 1
             if m.get("example"):
-                d.para(d.run(EXAMPLE_CAPTION, color="555555", size=18), indent=720, keep_next=True)
+                d.para(d.run(t("Example from another shop:"), color="555555", size=18), indent=720, keep_next=True)
                 d.image(os.path.join(base_dir, m["example"]), indent=720, max_w=3.5, max_h=3.0)
     if doc.get("psi"):
         psi_section(d, psi_rows(doc["psi"], base_dir))
@@ -556,7 +604,7 @@ def main():
         folder = None
     print(f"Report: {out} ({os.path.getsize(out) / 1048576:.1f} MB, "
           f"{len(doc['findings'])} findings, {shots} screenshots)")
-    upload = {"title": f"Audit of {doc['site']}", "contentMimeType": DOCX_MIME,
+    upload = {"title": t("Audit of {site}", site=doc["site"]), "contentMimeType": DOCX_MIME,
               "base64Content": f"sha256:{digest}:{out}"}
     if folder:
         upload["parentId"] = folder

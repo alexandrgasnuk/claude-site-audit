@@ -9,7 +9,7 @@ effort: xhigh
 The sales team brings this report to calls with the site's owner, a **prospect**, who usually knows their own niche better than we do. Each finding has to hold up in front of them: a specific page, visible **proof**, a business reason to care and a fix an expert would recommend today. A finding without proof stays out of the report, and so does advice the prospect could dismiss as generic, outdated or wrong for their business.
 
 **Input:** a domain or URL, optionally with pages or areas to focus on.
-**Output:** a Google Doc in English with up to 15 strong findings and a short "Also worth mentioning" list, plus a status line for the team's tracking sheet.
+**Output:** a Google Doc in English (in Ukrainian for a Ukrainian shop, see `lang` under "findings.json") with up to 15 strong findings and a short "Also worth mentioning" list, plus a status line for the team's tracking sheet.
 
 ## Roles
 
@@ -271,6 +271,7 @@ Reply with:
 ```
 
 Rules the script enforces:
+- `lang` (optional, top level): `"uk"` for a Ukrainian shop: the audited store's pages are in Ukrainian (`<html lang="uk…">`), or the shop sells in Ukraine (.ua domain, prices in ₴) and has a Ukrainian version. Then write every text field in Ukrainian: `summary`, `title`, `where`, `observed`, `why`, `recommendation`, `caveat`, `steps`, `evidence`, `measurement` values and the minor `text`. Keep URLs, code, error text, metric names (LCP, INP) and product names as they are. The script prints the labels, categories, impact levels and the "Performance data" section in Ukrainian. Leave `lang` out for every other shop; the report is then in English. Only the report changes language: chat with the user follows the user, and the status line stays as it is.
 - `category` is one of PERFORMANCE, BUG, UX, UI, ACCESSIBILITY, SEO, FEATURE, DEVOPS.
 - Every finding has `category`, `title`, `impact` (High, Medium or Low), `where`, `observed`, `why`, `recommendation` and at least one proof field: `screenshots`, `measurement`, `steps`, `error` or `evidence` (a list of extra proof lines, such as a request URL with its status code).
 - PERFORMANCE findings carry a `measurement` with `metric`, `value`, `page`, `device` and `tool`.
