@@ -9,7 +9,7 @@ effort: xhigh
 The sales team brings this report to calls with the site's owner, a **prospect**, who usually knows their own niche better than we do. Each finding has to hold up in front of them: a specific page, visible **proof**, a business reason to care and a fix an expert would recommend today. A finding without proof stays out of the report, and so does advice the prospect could dismiss as generic, outdated or wrong for their business.
 
 **Input:** a domain or URL, optionally with pages or areas to focus on.
-**Output:** a Google Doc in English (in Ukrainian for a Ukrainian shop, see `lang` under "findings.json") with up to 15 strong findings and a short "Also worth mentioning" list, plus a status line for the team's tracking sheet.
+**Output:** a Google Doc in English (in Ukrainian for a Ukrainian shop, see `lang` under "findings.json") with up to 15 strong findings, up to 5 "Ideas for growth" and a short "Minor fixes" list, plus a status line for the team's tracking sheet.
 
 ## Roles
 
@@ -32,13 +32,13 @@ Run subagents one at a time, since there is one Chrome, and stay out of Chrome w
 |---|---|
 | Claude in Chrome (`mcp__claude-in-chrome__*`) | The browser: navigate, click, hover, `read_console_messages`, `read_network_requests`, `javascript_tool`, `computer` screenshots (`save_to_disk`, `scale`) |
 | `scripts/psi.py` | PageSpeed Insights: mobile and desktop, all Lighthouse categories, real-user CrUX data, and delivery basics (font and image formats, weights, compression, protocol). Each page runs 3 times and the median run is kept, since lab results vary. Accessibility, best-practices and SEO audits are detailed once per run; `--from <json> --full` re-reads a saved run with every detail. API key from `PSI_API_KEY` or `~/.config/site-audit/config.json` |
-| `scripts/http_checks.py` | Host redirects, 404 status, the served format of the images on the home, category and product pages, robots.txt, whether ad and social parameters (utm, gclid, fbclid…) bypass the page cache, the `/magento_version` endpoint, and with `--pages` the cached and uncached server response of the category and product, with a cache verdict for each. Use it instead of timing pages with curl |
+| `scripts/http_checks.py` | Host redirects, 404 status, the served format of the images on the home, category and product pages, robots.txt, whether ad and social parameters (utm, gclid, fbclid…) bypass the page cache, the `/magento_version` endpoint, the uncompressed HTML size of the home, category and product pages against Googlebot's 2 MB limit, and with `--pages` the cached and uncached server response of the category and product, with a cache verdict for each. Use it instead of timing pages with curl |
 | `scripts/seo_crawl.py` | A sample of the sitemap (60 pages by default, `--limit` to change): broken and redirecting URLs, noindex, canonical, titles, descriptions, H1, thin and leftover pages |
 | `scripts/build_report.py` | Checks `findings.json` against the acceptance criteria, builds the `.docx`, prints the Drive upload arguments |
 | `references/browser.md` | The desktop and mobile tabs, platform fingerprints, tool quirks. For you, the Walkers and the Prover |
 | `references/checklist.md` | What to check on each page type. For the Walkers |
 | `references/judging.md` | Performance causes, measurements, "Not findings" and recommendations to avoid. For you, in Step 4 |
-| `references/sources.md` | Sources already checked for `why`. For you, in Step 4 |
+| `references/sources.md` | Sources already checked for `text` and `evidence`. For you, in Step 4 |
 | `../../agents/site-audit-*.md` | The Walker, the Prover and the Reviewer |
 
 Run the scripts by their path inside this skill's folder (`<skill>` below). Read each reference only in the step that names it.
@@ -59,7 +59,7 @@ These bind you and both subagents; the agent definitions repeat them.
 - **Guest, up to the order.** Search, filter, sort, pick options and add to cart freely. In checkout, fill in what a real customer of the audited store would, so that shipping and payment methods appear: the store's main country, a valid postcode, city and street from a big city there, the name "Test Audit", the email `audit-test@example.com` (a reserved domain, so no one receives mail), and a phone number in the country's format. Never place the order: do not press the final "Place order", "Pay" or "Buy now" button or an express payment button (Apple Pay, Google Pay, PayPal and the like), enter no card or payment details, and enter no password, since one creates an account. Leave terms and consent checkboxes unticked, since ticking one accepts terms; prove a blocked button through its `disabled` attribute. Accounts, newsletter and contact forms stay unsubmitted.
 - **The shopper's path.** Move through the shop by clicking, as a shopper does. Type a URL only for the start pages Step 1 chose and for the 404 test. Reach the cart through the mini-cart or the cart icon, and checkout only through the cart's main "Proceed to Checkout" button; never type `/checkout/` or `/cart/`. Many shops send that button to a one-step checkout at another URL, or to a sign-in popup when guest checkout is off; whatever it opens is the shop's checkout. Record the URL it leads to.
 - **The audited store.** Every agent works in the one store chosen in Step 1, with its country selected wherever the site asks.
-- **Proof.** Observe any behaviour (motion, timing, a broken state) twice before recording it. In `why`, quote numbers only from your own measurements or from a named source with its link (Step 4, "Sources").
+- **Proof.** Observe any behaviour (motion, timing, a broken state) twice before recording it. In `text`, quote numbers only from your own measurements or from a named source with its link (Step 4, "Sources").
 - **Time-dependent UI.** For chat, opening hours and promotions, note the site's local time; a finding that depends on it gets a `caveat`, so sales re-check it before the call.
 - Requests failing with `net::ERR_BLOCKED_BY_CLIENT` come from the local browser, not the site.
 
@@ -144,6 +144,7 @@ Read `references/judging.md` and `references/sources.md`. Then, from `notes.md`,
 - **Advice an expert would give today.** Check each recommendation against "Recommendations to avoid" in judging.md, and leave out any technique you are not sure is still current.
 - **Fixes that scale.** When the fix means manual work across many items (product descriptions, alt texts, meta tags, translations), say how to do it at scale, such as AI-written drafts from the product data with a human review.
 - **Features** need a reason on this site: competitors or marketplaces offer it, reviews or customer questions ask for it, or the catalogue clearly calls for it. Two at most.
+- **Ideas for growth** (`ideas`, up to 5): ways to sell more that are not defects, each starting from something seen on this site (a gift search that returns random products, bestsellers without reviews, no order deadline before a holiday). They give sales a positive topic, so add them on clean sites too. Generic advice that fits any shop stays out.
 - **Sources.** When `references/sources.md` covers a claim, quote it from there. Otherwise find a source with WebSearch, confirm the wording with WebFetch on the page itself, and add it to sources.md with the date.
 
 Order the list: what is broken or measurably slow first, then UX and UI friction, then SEO, accessibility and operations, with suggestions and features last; by impact within each group. Open with a finding the prospect cannot argue with.
@@ -152,7 +153,7 @@ Write the findings into `audits/<domain>/findings.json` (format below) with one 
 
 The list is now frozen: a new lead goes to `notes.md` under "Later" and stays out of this report.
 
-**Done when** `findings.json` holds up to 15 findings in that order (fewer than 10 with the reason in `summary`), each with its `impact`, page or scenario, observation, effect, fix and any measurement, steps or error, and the smaller items are in `minor`.
+**Done when** `findings.json` holds up to 15 findings in that order (fewer than 10 with the reason in `summary`), each with its `impact`, `where`, `devices`, `text`, `fix` and any measurement, steps or error, and the smaller items are in `minor`.
 
 ### 5. Proof (Prover)
 
@@ -195,7 +196,7 @@ Start the Reviewer with `subagent_type: "site-audit-reviewer"` and this prompt:
     Custom rules: <the paths of the custom rule files that exist, or "none">
 
 While it works, end your turn and wait. If it stops at its turn limit without `review.md`, ask it once with SendMessage to write `review.md` now from what it has, with a verdict for every finding. Then read `review.md`:
-- Apply every `drop` and `minor` verdict to `findings.json` with Edit. A finding moved to `minor` becomes one or two sentences and keeps its first screenshot as `screenshot`.
+- Apply every `drop` and `minor` verdict to `findings.json` with Edit. A finding moved to `minor` gets a short `title` and one or two sentences of `text`, and keeps its first screenshot as `screenshot`.
 - Apply the order, if it names a new opening finding.
 - Keep the titles of the dropped findings for Step 8.
 
@@ -207,7 +208,7 @@ Rebuild the report.
 
 The Drive connector cannot change a Google Doc once it exists, so every correction happens here, on the local file.
 
-1. Give the user the path to the `.docx` and the findings, one line each: number, category, impact, title, page. Add the `minor` items in one line each, and one line "Reviewer dropped: <titles>", so the user can bring one back.
+1. Give the user the path to the `.docx` and the findings, one line each: number, category, impact, title, page. Add the `ideas` and the `minor` items in one line each, and one line "Reviewer dropped: <titles>", so the user can bring one back.
 2. Wait for their answer.
 3. Apply each change they ask for to `findings.json` with Edit, rebuild, and show the list again.
 
@@ -240,56 +241,65 @@ Reply with:
   "summary": "Optional: one or two sentences naming the biggest themes.",
   "findings": [
     {
-      "category": "PERFORMANCE",
-      "title": "Hero banner delays the first screen on mobile",
-      "impact": "High",
-      "where": "https://example.com/ (mobile)",
-      "observed": "The largest element is a 1.4 MB JPEG banner marked loading=lazy; LCP is 6.2 s.",
-      "why": "Shoppers on phones look at an empty screen for six seconds before they see an offer, and Google rates an LCP above 4 s as poor.",
-      "recommendation": "Serve the banner as responsive WebP/AVIF (about 150 KB), drop loading=lazy and add fetchpriority=high.",
-      "measurement": {"metric": "LCP", "value": "6.2 s lab, 4.1 s field p75", "page": "https://example.com/", "device": "mobile", "tool": "PageSpeed Insights", "date": "2026-11-16"},
-      "screenshots": ["shots/01-hero-banner.png"]
-    },
-    {
       "category": "BUG",
       "title": "Size filter empties the shoe category",
       "impact": "High",
-      "where": "https://example.com/men/shoes (desktop and mobile)",
-      "observed": "Choosing size 42 shows 'No products found' although the list showed 12 shoes in size 42.",
-      "why": "Customers who filter are ready to buy; an empty result sends them to a competitor.",
-      "recommendation": "Fix the filter script error below and cover combined filters with a test.",
-      "steps": ["Open https://example.com/men/shoes", "Select size 42 in the Size filter", "The product grid shows 'No products found'"],
+      "where": "Men's shoes",
+      "where_url": "https://example.com/men/shoes",
+      "devices": "Desktop and mobile",
+      "text": "Choosing size 42 shows 'No products found', although the list had 12 shoes in size 42. Shoppers who filter are ready to buy, and an empty page sends them to a competitor.",
+      "fix": "Fix the filter script error and cover combined filters with a test.",
+      "steps": ["Open Men's shoes from the menu", "Select size 42 in the Size filter", "The grid shows 'No products found'"],
       "error": "Uncaught TypeError: Cannot read properties of undefined (reading 'items') at filters.js:118",
-      "screenshots": ["shots/02-size-filter.png"]
+      "screenshots": ["shots/01-size-filter.png"]
+    },
+    {
+      "category": "PERFORMANCE",
+      "title": "Hero banner delays the first screen on phones",
+      "impact": "Medium",
+      "where": "Home page",
+      "where_url": "https://example.com/",
+      "devices": "Mobile",
+      "text": "Phone shoppers look at an empty screen for 4 seconds before the first offer appears; Google rates over 2.5 s as needing improvement. The banner is a 1.4 MB JPEG that the page loads late on purpose.",
+      "fix": "Serve the banner as a responsive WebP of about 150 KB and load it first, without lazy-loading.",
+      "measurement": {"metric": "LCP", "value": "4.1 s field p75, 6.2 s lab", "page": "https://example.com/", "device": "mobile", "tool": "PageSpeed Insights", "date": "2026-11-16"},
+      "evidence": ["LCP element: hero-1.jpg, 1.4 MB, loading=lazy, no fetchpriority"]
     }
   ],
-  "psi": ["psi/example-com-mobile.json", "psi/example-com-desktop.json"],
+  "ideas": [
+    {"title": "Help shoppers pick a gift", "text": "The search 'gift for a 5-year-old girl' starts with a selfie stick and a fan. A gift finder by age, gender and budget would answer the most common December question.", "screenshot": "shots/i1-gift-search.png"}
+  ],
   "minor": [
-    {"category": "SEO", "text": "Category pages share one meta description; unique ones written from the category data would improve click-through."}
-  ]
+    {"category": "UI", "title": "Russian word on Ukrainian pages", "text": "The breadcrumb reads 'Главная' on the contacts, delivery and warranty pages.", "screenshot": "shots/m1-breadcrumb.png"}
+  ],
+  "psi": ["psi/example-com-mobile.json", "psi/example-com-desktop.json"]
 }
 ```
 
+The report: a header with the site, the date and the count by priority; a table of the findings (number, title linked to the finding, priority); each finding as title, priority, "Where" with its link and devices, one paragraph, "How to fix" and the screenshots, with the proof in small grey text under "For the developer"; then "Ideas for growth", "Minor fixes", "About this audit" (`platform`, `scope`, `tools`) and "Performance data".
+
 Rules the script enforces:
-- `lang` (optional, top level): `"uk"` for a Ukrainian shop: the audited store's pages are in Ukrainian (`<html lang="uk…">`), or the shop sells in Ukraine (.ua domain, prices in ₴) and has a Ukrainian version. Then write every text field in Ukrainian: `summary`, `title`, `where`, `observed`, `why`, `recommendation`, `caveat`, `steps`, `evidence`, `measurement` values and the minor `text`. Keep URLs, code, error text, metric names (LCP, INP) and product names as they are. The script prints the labels, categories, impact levels and the "Performance data" section in Ukrainian. Leave `lang` out for every other shop; the report is then in English. Only the report changes language: chat with the user follows the user, and the status line stays as it is.
-- `category` is one of PERFORMANCE, BUG, UX, UI, ACCESSIBILITY, SEO, FEATURE, DEVOPS.
-- Every finding has `category`, `title`, `impact` (High, Medium or Low), `where`, `observed`, `why`, `recommendation` and at least one proof field: `screenshots`, `measurement`, `steps`, `error` or `evidence` (a list of extra proof lines, such as a request URL with its status code).
+- `lang` (optional, top level): `"uk"` for a Ukrainian shop: the audited store's pages are in Ukrainian (`<html lang="uk…">`), or the shop sells in Ukraine (.ua domain, prices in ₴) and has a Ukrainian version. Then write every text field in Ukrainian: `summary`, `title`, `where`, `devices`, `text`, `fix`, `caveat`, `steps`, `evidence`, `measurement` values, the ideas and the minor items. Keep URLs, code, error text, metric names (LCP, INP) and product names as they are. The script prints the labels, priorities and the "Performance data" section in Ukrainian. Leave `lang` out for every other shop; the report is then in English. Only the report changes language: chat with the user follows the user, and the status line stays as it is.
+- `category` is one of PERFORMANCE, BUG, UX, UI, ACCESSIBILITY, SEO, FEATURE, DEVOPS. It sets the rules below and the order; the report does not print it.
+- Every finding has `category`, `title`, `impact` (High, Medium or Low), `where`, `text`, `fix` and at least one proof field: `screenshots`, `measurement`, `steps`, `error` or `evidence` (a list of extra proof lines, such as a request URL with its status code). `where_url` and `devices` are optional but expected.
 - PERFORMANCE findings carry a `measurement` with `metric`, `value`, `page`, `device` and `tool`.
 - BUG findings carry `steps` to reproduce or the exact `error` text.
-- `psi` (top level): the saved `psi.py` JSON files of the three pages, home, category and product, as paths relative to the audit folder (`psi/<page>-mobile.json`, `psi/<page>-desktop.json`). The report ends with a "Performance data" section built from them: real-user Core Web Vitals and the lab results, with links to run PageSpeed Insights again. Quote performance numbers in findings from these same files, so the findings and the table agree.
 - UX, UI and FEATURE findings carry at least one screenshot.
-- `example` (optional, in a finding or a minor item): a picture of how the feature looks on another shop, shown under the screenshots with the caption "Example from another shop". Copy it from `<skill>/templates/examples/` into `shots/` and give its path, such as `"example": "shots/express-buttons.png"`. judging.md says which item uses which file.
-- `minor` (optional, top level): up to 8 items, each `{"category", "text"}` with the same categories and one or two sentences of text, plus `"screenshot": "shots/m<N>-<name>.png"`, required for UX, UI and FEATURE items and shown smaller under the item, and an optional `example`. The report shows them after the findings under "Also worth mentioning".
+- `psi` (top level): the saved `psi.py` JSON files of the three pages, home, category and product, as paths relative to the audit folder (`psi/<page>-mobile.json`, `psi/<page>-desktop.json`). The report ends with a "Performance data" section built from them: real-user Core Web Vitals and the lab results, with links to run PageSpeed Insights again. Quote performance numbers in findings from these same files, so the findings and the table agree.
+- `example` (optional, in a finding, an idea or a minor item): a picture of how the feature looks on another shop, shown under the screenshots with the caption "Example from another shop". Copy it from `<skill>/templates/examples/` into `shots/` and give its path, such as `"example": "shots/express-buttons.png"`. judging.md says which item uses which file.
+- `ideas` (optional, top level): up to 5 items, each `{"title", "text"}` with an optional `screenshot` and `example`, shown under "Ideas for growth". An idea is a way to sell more that starts from something seen on this site, such as a search that fails for gift queries or product pages without reviews; never generic advice that fits any shop.
+- `minor` (optional, top level): up to 8 items, each `{"category", "title", "text"}`: a short title of a few words and one or two sentences, plus `"screenshot": "shots/m<N>-<name>.png"`, required for UX, UI and FEATURE items, and an optional `example`. The report shows them under "Minor fixes".
 - `caveat` (optional): for a finding that depends on the time of day or a campaign, worded so the prospect can read it too, such as "Seen at 03:20 site time; during business hours the bar may not show." The report shows it as a note.
+- Files written before 1.3.0 with `observed`, `why` and `recommendation` still build: the script joins `observed` and `why` into `text` and uses `recommendation` as `fix`.
 
-Writing each finding, for a salesperson who reads it once, quickly, before a call. Short and plain beats complete: say the point once, with its strongest number, and stop.
-- `title`: the problem in under 10 plain words.
-- `observed`: two or three sentences, about 350 characters: what a shopper sees or what was measured, the key number, and the threshold it breaks. Explain a niche term once, briefly ("blepharitis, the eyelid condition the shop's lid scrubs treat").
-- `why`: one or two sentences: one effect on sales, rankings, support load or trust.
-- `recommendation`: one or two sentences, about 300 characters: the main fix, named concretely, and how to do it at scale when it touches many items. Name at most three actions; the prospect's developers work out the rest.
-- **Where the rest goes:** the source, percentile, device, connection and date go in `measurement`; extra proof lines (URLs, status codes, second measurements) in `evidence`. A limitation that changes the conclusion goes in `caveat`; one that does not is left out.
-- **Not this:** chains of brackets, hedges ("which suggests", "it seems"), secondary metrics next to the main one, the same fact in `observed` and `why`, and lists of every possible cause.
+Writing each finding, for a salesperson who reads it once, quickly, before a call, and for the prospect who may read it next. Tell what a shopper does and sees, and what it costs the shop.
+- `title`: the problem as the shopper meets it, in under 10 plain words ("The 'Notify me' window has no button").
+- `where`: the page or scenario in plain words ("Scooter that is out of stock", "Checkout with pickup chosen"), with its URL in `where_url`. `devices`: "Desktop and mobile", "Mobile" or "Desktop".
+- `text`: one paragraph, two or three sentences, about 300 characters: what the shopper sees, with the one number that shows the size, then the effect on sales, trust or rankings. Explain a niche term once, briefly.
+- `fix`: one sentence, about 150 characters: the main fix, named concretely. The prospect's developers work out the rest.
+- **Where the rest goes:** tag IDs, file names, thresholds, percentiles, second measurements and request URLs go in `measurement` and `evidence`, which the report prints small under "For the developer". A limitation that changes the conclusion goes in `caveat`; one that does not is left out.
+- **Not this:** jargon in `text` (GTM IDs, file names, "p75", WCAG numbers), hedges ("which suggests", "it seems"), several numbers where one makes the point, and lists of every possible cause.
 
-Example: "Real Chrome users on phones wait 3.1 s or more for the first byte on one page view in four; Google rates over 1.8 s as poor. In our test an uncached product page took 4.5 s, a cached category 0.25 s." (`observed`) and "Find which visits miss the full-page cache, usually ad links with gclid or fbclid and cache clears after stock imports, then profile an uncached product page for slow modules." (`recommendation`).
+Example: "A cart of three products turned into 2 orders, and into 5 with pickup. Delivery, branch and payment must be picked again for each one, and nothing says why." (`text`) and "Explain the split and apply the first delivery and payment choice to every part." (`fix`).
 
 `build_report.py` warns about fields over these lengths; shorten each one it names.

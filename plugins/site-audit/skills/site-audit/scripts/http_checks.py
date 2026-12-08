@@ -13,6 +13,10 @@ Image formats: for the home page and each --pages page, the image URLs in the HT
 with a browser's Accept header, and the served Content-Type is counted. The type the
 server sends counts, not the file extension: CDNs often serve WebP under a .jpg URL.
 
+HTML weight: the uncompressed HTML of the same pages against Googlebot's 2 MB limit
+(it indexes only the first 2 MB of a file, counted uncompressed), with the largest
+inline scripts and, past the limit, what Googlebot does not get.
+
 Prints a compact summary; with --out it also saves http_checks.json there.
 Standard library only.
 """
@@ -42,6 +46,41 @@ REDIRECTS = (301, 302, 303, 307, 308)
 
 def rand(n=10):
     return "".join(random.choices(string.ascii_lowercase + string.digits, k=n))
+
+
+GOOGLEBOT_LIMIT = 2 * 1024 * 1024  # 2 MB read as MiB, so a flagged page is past the limit on either reading
+INLINE_SCRIPT = re.compile(rb"<script\b([^>]*)>(.*?)</script>", re.S | re.I)
+
+
+def html_weight(path, resp):
+    """One line about the uncompressed HTML size and the Googlebot limit, and the data behind it."""
+    body, enc = resp["body"], (resp["headers"].get("content-encoding") or "").lower()
+    if resp["status"] != 200 or enc not in ("", "gzip", "identity"):
+        return f"  {path}: size unknown (HTTP {resp['status']}, encoding {enc or '-'})", None
+    n = len(body)
+    scripts = []
+    for m in INLINE_SCRIPT.finditer(body):
+        kind = re.search(rb'type=["\']?([^"\'\s>]+)', m.group(1))
+        scripts.append((len(m.group(2)), kind.group(1).decode() if kind else "text/javascript"))
+    inline = sum(k for k, _ in scripts)
+    big = ", ".join(f"{t} {k // 1024} KiB" for k, t in sorted(scripts, reverse=True)[:3] if k >= 50 * 1024)
+    row = {"bytes": n, "inline_script_bytes": inline}
+    line = f"  {path}: {n / 1048576:.2f} MB uncompressed, inline scripts {inline * 100 // max(n, 1)}%"
+    line += f" (largest: {big})" if big else ""
+    if n > GOOGLEBOT_LIMIT:
+        cut = body[GOOGLEBOT_LIMIT:]
+        past = {"product items": len(re.findall(rb'class="[^"]*\bproduct-item\b', cut)),
+                "JSON-LD blocks": len(re.findall(rb'application/ld\+json', cut, re.I)),
+                "links": len(re.findall(rb"<a\s[^>]*href=", cut, re.I)),
+                "h1": len(re.findall(rb"<h1\b", cut, re.I))}
+        row["past_limit"] = past
+        line += (f" → ✗ over Googlebot's 2 MB: the last {(n - GOOGLEBOT_LIMIT) // 1024} KiB are not indexed; past the "
+                 "limit: " + ", ".join(f"{k} {v}" for k, v in past.items()))
+    elif n > 1.5 * 1024 * 1024:
+        line += " → ⚠ close to Googlebot's 2 MB limit"
+    else:
+        line += " → ✓ under Googlebot's 2 MB limit"
+    return line, row
 
 
 def request(url, read_body=False, method="GET", extra=None):
@@ -321,13 +360,17 @@ def main():
                                   "uncached_ms": times, "uncached_state": cache_state(uncached[0]["headers"])})
 
     out.append("Image formats (served Content-Type with a browser's Accept header; icons under 8 KiB and SVG left out):")
-    data["images"] = {}
+    data["images"], data["html_weight"], weights = {}, {}, []
     for url in [home] + args.pages:
         page = first if url == home else request(url, read_body=True)
         rows, found = image_formats(url, page["body"].decode("utf-8", "replace"))
         path = urllib.parse.urlsplit(url).path or "/"
         out.append(formats_line(path, rows, found))
         data["images"][path] = rows
+        line, data["html_weight"][path] = html_weight(path, page)
+        weights.append(line)
+    out.append("HTML weight (uncompressed, as Googlebot counts it; it indexes the first 2 MB of a file):")
+    out.extend(weights)
 
     if args.out:
         os.makedirs(args.out, exist_ok=True)

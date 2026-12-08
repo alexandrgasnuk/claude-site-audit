@@ -279,6 +279,11 @@ def basics(audits, limit):
         out.append(f"- ✗ Text sent without compression: {len(raw)} files: {listing(raw, limit)}")
     else:
         ok.append("text files compressed")
+    huge = [x for x in items if x.get("resourceType") in ("Document", "Script", "Stylesheet")
+            and (x.get("resourceSize") or 0) > 2 * 1024 * 1024]
+    if huge:
+        out.append("- ✗ Over Googlebot's 2 MB limit (uncompressed; it indexes only the first 2 MB of a file): "
+                   + ", ".join(f"{file_name(x['url'])} {size(x['resourceSize'])}" for x in huge[:limit]))
     old = [x for x in items if str(x.get("protocol", "")).lower().startswith("http/1")]
     if old:
         hosts = Counter(urllib.parse.urlsplit(x["url"]).netloc for x in old)

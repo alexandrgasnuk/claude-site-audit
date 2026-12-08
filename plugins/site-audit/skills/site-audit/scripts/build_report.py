@@ -18,6 +18,7 @@ import struct
 import sys
 import urllib.parse
 import zipfile
+from collections import Counter
 from xml.sax.saxutils import escape
 
 CATEGORY_COLORS = {
@@ -25,8 +26,9 @@ CATEGORY_COLORS = {
     "ACCESSIBILITY": "D9D2E9", "SEO": "D9EAD3", "FEATURE": "FFF2CC", "DEVOPS": "D0E0E3",
 }
 ALIASES = {"A11Y": "ACCESSIBILITY", "OPTIMIZATION": "PERFORMANCE", "SPEED": "PERFORMANCE", "FEATURES": "FEATURE"}
-REQUIRED = ["category", "title", "impact", "where", "observed", "why", "recommendation"]
-LENGTHS = {"title": 80, "observed": 400, "why": 250, "recommendation": 350}
+REQUIRED = ["category", "title", "impact", "where", "text", "fix"]
+LENGTHS = {"title": 80, "text": 450, "fix": 250}
+IMPACT_TEXT = {"High": "CC0000", "Medium": "B45F06", "Low": "38761D"}
 IMPACT_COLORS = {"High": "F4CCCC", "Medium": "FFF2CC", "Low": "D9EAD3"}
 RATING_COLORS = {"good": "D9EAD3", "needs improvement": "FFF2CC", "poor": "F4CCCC"}
 CRUX_RATING = {"FAST": "good", "AVERAGE": "needs improvement", "SLOW": "poor"}
@@ -39,15 +41,13 @@ SHOT_REQUIRED = ("UX", "UI", "FEATURE")  # a screenshot is mandatory, in finding
 LABELS = {
     "en": {},
     "uk": {
-        "Audit of {site}": "Аудит сайту {site}", "Date": "Дата", "Platform": "Платформа",
-        "Pages reviewed": "Переглянуті сторінки", "Tools": "Інструменти",
-        "Findings at a glance": "Коротко про знахідки", "#": "№", "Type": "Тип", "Finding": "Знахідка",
-        "Impact": "Вплив", "Where": "Де", "Observed": "Що видно", "Why it matters": "Чому це важливо",
-        "Recommendation": "Рекомендація", "Note": "Примітка", "Measured": "Виміряно",
+        "Audit of {site}": "Аудит сайту {site}", "WEBSITE AUDIT": "АУДИТ САЙТУ", "Platform": "Платформа",
+        "Pages reviewed": "Переглянуті сторінки", "Tools": "Інструменти", "About this audit": "Про цей аудит",
+        "#": "№", "Issue": "Проблема", "Priority": "Пріоритет", "Where": "Де", "How to fix": "Як виправити",
+        "For the developer": "Для розробника", "Note": "Примітка", "Measured": "Виміряно",
         "Steps to reproduce:": "Як відтворити:", "Error": "Помилка",
         "Example from another shop:": "Приклад з іншого магазину:",
-        "Also worth mentioning": "Також варто згадати",
-        "Smaller items that did not make the main list.": "Дрібніші пункти, що не ввійшли до основного списку.",
+        "Ideas for growth": "Ідеї для зростання", "Minor fixes": "Дрібні виправлення",
         "High": "Високий", "Medium": "Середній", "Low": "Низький",
         "PERFORMANCE": "ШВИДКОДІЯ", "BUG": "ПОМИЛКА", "ACCESSIBILITY": "ДОСТУПНІСТЬ", "FEATURE": "ФУНКЦІЯ",
         "Mobile": "Мобільний", "Desktop": "Десктоп",
@@ -73,6 +73,31 @@ LABELS = {
     },
 }
 LANG = "en"
+
+
+MONTHS = {"en": ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+                  "October", "November", "December"],
+          "uk": ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня",
+                 "жовтня", "листопада", "грудня"]}
+
+
+def long_date(value):
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", str(value).strip())
+    if not m:
+        return str(value)
+    return f"{int(m.group(3))} {MONTHS[LANG][int(m.group(2)) - 1]} {m.group(1)}"
+
+
+def count_line(findings):
+    """'14 issues: 6 high and 8 medium priority', in the report's language."""
+    counts = Counter(f.get("impact") for f in findings)
+    parts = [(counts[k], k) for k in ("High", "Medium", "Low") if counts[k]]
+    if LANG == "uk":
+        words = {"High": "з високим пріоритетом", "Medium": "із середнім", "Low": "з низьким"}
+        return f"Проблем: {len(findings)}  ·  " + ", ".join(f"{words[k]}: {n}" for n, k in parts)
+    text = [f"{n} {k.lower()}" for n, k in parts]
+    joined = text[0] if len(text) == 1 else ", ".join(text[:-1]) + " and " + text[-1]
+    return f"{len(findings)} issue{'s' if len(findings) != 1 else ''}: {joined} priority"
 
 
 def t(text, **values):
@@ -167,6 +192,10 @@ def validate(doc, base_dir):
         warnings.append(f"{len(findings)} findings: keep the most significant 15")
     for n, f in enumerate(findings, 1):
         label = f"finding {n} ({clip(f.get('title', '?'))})"
+        if not f.get("text") and (f.get("observed") or f.get("why")):  # the format before 1.3.0
+            f["text"] = " ".join(str(f[k]).strip() for k in ("observed", "why") if f.get(k))
+        if not f.get("fix") and f.get("recommendation"):
+            f["fix"] = f["recommendation"]
         for key in REQUIRED:
             if not str(f.get(key, "")).strip():
                 errors.append(f"{label}: '{key}' is required")
@@ -206,6 +235,21 @@ def validate(doc, base_dir):
         for shot in f.get("screenshots") or []:
             if not os.path.isfile(os.path.join(base_dir, shot)):
                 errors.append(f"{label}: screenshot not found: {shot}")
+    ideas = doc.get("ideas", [])
+    if not isinstance(ideas, list):
+        errors.append("top level: 'ideas' must be a list")
+        ideas = []
+    for n, idea in enumerate(ideas, 1):
+        if not isinstance(idea, dict) or not str(idea.get("title", "")).strip() or not str(idea.get("text", "")).strip():
+            errors.append(f"idea {n}: needs 'title' and 'text'")
+            continue
+        for key in ("screenshot", "example"):
+            if idea.get(key) and not os.path.isfile(os.path.join(base_dir, idea[key])):
+                errors.append(f"idea {n}: {key} not found: {idea[key]}")
+        if len(idea["text"]) > 350:
+            warnings.append(f"idea {n}: keep it to two or three sentences (now {len(idea['text'])} characters)")
+    if len(ideas) > 5:
+        warnings.append(f"{len(ideas)} ideas: keep the 5 strongest")
     minor = doc.get("minor", [])
     if not isinstance(minor, list):
         errors.append("top level: 'minor' must be a list")
@@ -328,6 +372,17 @@ class Docx:
         if pos < len(text):
             out.append(self.run(text[pos:], **style))
         return "".join(out)
+
+    def link(self, url, text, **style):
+        rid = self._rel("hyperlink", url, external=True)
+        return f'<w:hyperlink r:id="{rid}">{self.run(text, color="1155CC", underline=True, **style)}</w:hyperlink>'
+
+    def anchor_link(self, name, runs):
+        """`runs` as a link to the bookmark `name` in this document."""
+        return f'<w:hyperlink w:anchor="{name}">{runs}</w:hyperlink>'
+
+    def bookmark(self, name, n, runs):
+        return f'<w:bookmarkStart w:id="{n}" w:name="{name}"/>{runs}<w:bookmarkEnd w:id="{n}"/>'
 
     def para(self, content, style=None, num=None, indent=None, keep_next=False, before=None, after=None):
         ppr = ""
@@ -485,7 +540,7 @@ def psi_section(d, rows):
             label, scope = page(r), r["field_scope"]
         table.append([label, device(r)] + [cell(r["field"].get(m, ("-", None))) for m in ("LCP", "INP", "CLS")]
                      + [d.run(t(scope), size=19)])
-    d.table([3000, 1100, 1300, 1300, 1300, 2080], table)
+    d.table([2700, 1400, 1200, 1200, 1200, 2380], table)
     runs = max(r["runs"] for r in rows)
     d.para(d.run(t("Lab test: Lighthouse"), bold=True), keep_next=True, before=240, after=60)
     d.para(d.run(t("A synthetic load on Google's servers, the phone test on an emulated mid-range phone and a "
@@ -495,7 +550,7 @@ def psi_section(d, rows):
     table = [head("Page", "Device", "Score", "FCP", "LCP", "TBT", "CLS")]
     for r in rows:
         table.append([page(r), device(r), cell(r["score"])] + [cell(r["lab"][m]) for m in ("FCP", "LCP", "TBT", "CLS")])
-    d.table([2780, 1100, 1000, 1300, 1300, 1300, 1300], table)
+    d.table([2480, 1400, 1000, 1300, 1300, 1300, 1300], table)
     dates = sorted({r["date"] for r in rows if r["date"]})
     versions = sorted({str(r["version"]) for r in rows if r["version"]})
     d.para(d.run(t("Source: Google PageSpeed Insights, Lighthouse {versions}, {dates}. Run the test yourself:",
@@ -509,66 +564,79 @@ def build(doc, base_dir, out_path):
     global LANG
     LANG = doc.get("lang", "en")
     d = Docx()
-    d.para(d.run(t("Audit of {site}", site=doc["site"])), style="Title")
-    for label, key in (("Date", "date"), ("Platform", "platform"), ("Pages reviewed", "scope"), ("Tools", "tools")):
-        if doc.get(key):
-            d.para(d.run(f"{t(label)}: ", bold=True, color="555555", size=20)
-                   + d.rich(doc[key], color="555555", size=20), after=40)
+    grey = dict(color="666666", size=20)
+    d.para(d.run(t("WEBSITE AUDIT"), bold=True, color="888888", size=20), after=0)
+    d.para(d.run(doc["site"]), style="Title")
+    d.para(d.run(f"{long_date(doc['date'])}  ·  {count_line(doc['findings'])}", **grey), after=120)
     if doc.get("summary"):
-        d.para(d.rich(doc["summary"]), before=240, after=120)
-    d.para(d.run(t("Findings at a glance"), bold=True, size=26), keep_next=True, before=240, after=120)
-    rows = [[d.run(t(h), bold=True, size=20) for h in ("#", "Type", "Finding", "Impact")]]
+        d.para(d.rich(doc["summary"]), before=120, after=120)
+    rows = [[d.run(t(h), bold=True, size=20) for h in ("#", "Issue", "Priority")]]
     for n, f in enumerate(doc["findings"], 1):
         impact = f.get("impact") or "-"
-        rows.append([d.run(str(n), size=20), (d.run(t(f["category"]), bold=True, size=18), CATEGORY_COLORS[f["category"]]),
-                     d.run(f["title"], size=20), (d.run(t(impact), bold=True, size=20), IMPACT_COLORS.get(impact))])
-    d.table([500, 1900, 6280, 1400], rows)
-    bullets = d.new_list(2)
+        rows.append([d.run(str(n), size=20), d.anchor_link(f"finding{n}", d.run(f["title"], size=20)),
+                     (d.run(f" {t(impact).upper()} ", bold=True, size=18, color=IMPACT_TEXT.get(impact)),
+                      IMPACT_COLORS.get(impact))])
+    d.table([600, 7680, 1800], rows)
     shots = 0
-    for f in doc["findings"]:
-        tag = d.run(f" {t(f['category'])} ", bold=True, fill=CATEGORY_COLORS[f["category"]])
-        d.para(tag + d.run("  ") + d.run(f["title"], bold=True, size=24), num=1, keep_next=True, before=480, after=120)
+    for n, f in enumerate(doc["findings"], 1):
+        d.para(d.bookmark(f"finding{n}", n, d.run(f"{n}.  {f['title']}", bold=True, size=28)),
+               keep_next=True, before=480, after=80)
+        line = ""
         if f.get("impact"):
-            d.para(d.run(f"{t('Impact')}: ", bold=True) + d.run(f" {t(f['impact'])} ", bold=True, fill=IMPACT_COLORS[f["impact"]]),
-                   indent=360)
-        for label, key in (("Where", "where"), ("Observed", "observed"),
-                           ("Why it matters", "why"), ("Recommendation", "recommendation")):
-            d.para(d.run(f"{t(label)}: ", bold=True) + d.rich(f[key]), indent=360)
+            line += d.run(f" {t(f['impact']).upper()} ", bold=True, size=18, color=IMPACT_TEXT[f["impact"]],
+                          fill=IMPACT_COLORS[f["impact"]]) + d.run("     ")
+        where = (d.link(f["where_url"], f["where"], size=20) if f.get("where_url") else d.rich(f["where"], size=20))
+        line += d.run(f"{t('Where')}:  ", **grey) + where
+        if f.get("devices"):
+            line += d.run(f"     {f['devices']}", **grey)
+        d.para(line, keep_next=True, after=100)
+        d.para(d.rich(f["text"]), after=100)
+        d.para(d.run(f"{t('How to fix')}:  ", bold=True, color="38761D") + d.rich(f["fix"]), after=100)
         if f.get("caveat"):
-            d.para(d.run(f"{t('Note')}: ", bold=True, color="B45F06") + d.rich(f["caveat"], color="B45F06"), indent=360)
+            d.para(d.run(f"{t('Note')}: ", bold=True, color="B45F06") + d.rich(f["caveat"], color="B45F06"))
+        for shot in f.get("screenshots") or []:
+            d.image(os.path.join(base_dir, shot), indent=0)
+            shots += 1
+        if f.get("example"):
+            d.para(d.run(t("Example from another shop:"), color="555555", size=18), keep_next=True)
+            d.image(os.path.join(base_dir, f["example"]), indent=0, max_w=4.5, max_h=3.5)
+        dev = dict(color="777777", size=18)
+        details = []
         m = f.get("measurement")
         if m:
             line = f"{m['metric']}: {m['value']} — {m['device']}, {m['tool']}"
             line += (f", {m['date']}" if m.get("date") else "") + f" — {m['page']}"
-            d.para(d.run(f"{t('Measured')}: ", bold=True) + d.rich(line), indent=360)
+            details.append(d.run(f"{t('Measured')}: ", bold=True, **dev) + d.rich(line, **dev))
         if f.get("steps"):
-            d.para(d.run(t("Steps to reproduce:"), bold=True), indent=360, keep_next=True)
-            steps = d.new_list(1)
-            for step in f["steps"]:
-                d.para(d.rich(step), num=steps)
+            details.append(d.run(t("Steps to reproduce:") + " ", bold=True, **dev)
+                           + d.rich(" ".join(f"{i}) {step}" for i, step in enumerate(f["steps"], 1)), **dev))
         if f.get("error"):
-            d.para(d.run(f"{t('Error')}: ", bold=True) + d.run(f["error"], mono=True, size=18), indent=360)
-        for line in f.get("evidence") or []:
-            d.para(d.rich(line), num=bullets)
-        for shot in f.get("screenshots") or []:
-            d.image(os.path.join(base_dir, shot))
-            shots += 1
-        if f.get("example"):
-            d.para(d.run(t("Example from another shop:"), color="555555", size=18), indent=360, keep_next=True)
-            d.image(os.path.join(base_dir, f["example"]), max_w=4.5, max_h=3.5)
-    if doc.get("minor"):
-        d.para(d.run(t("Also worth mentioning"), bold=True, size=26), keep_next=True, before=600, after=60)
-        d.para(d.run(t("Smaller items that did not make the main list."), color="555555", size=20), after=120)
-        minor = d.new_list(2)
-        for m in doc["minor"]:
-            d.para(d.run(f" {t(m['category'])} ", bold=True, size=18, fill=CATEGORY_COLORS[m["category"]])
-                   + d.run("  ") + d.rich(m["text"]), num=minor)
-            if m.get("screenshot"):
-                d.image(os.path.join(base_dir, m["screenshot"]), indent=720, max_w=4.5, max_h=4.0)
+            details.append(d.run(f"{t('Error')}: ", bold=True, **dev) + d.run(f["error"], mono=True, color="777777", size=16))
+        details += [d.rich(line, **dev) for line in f.get("evidence") or []]
+        if details:
+            d.para(d.run(t("For the developer"), bold=True, **dev), keep_next=True, before=60, after=20)
+            for i, item in enumerate(details):
+                d.para(item, indent=240, keep_next=i < len(details) - 1, after=20)
+    for key, heading in (("ideas", "Ideas for growth"), ("minor", "Minor fixes")):
+        items = doc.get(key) or []
+        if not items:
+            continue
+        d.para(d.run(t(heading), bold=True, size=28), keep_next=True, before=600, after=120)
+        for item in items:
+            title = item.get("title")
+            d.para((d.run(title.rstrip(".") + ".  ", bold=True) if title else "") + d.rich(item["text"]), after=100)
+            if item.get("screenshot"):
+                d.image(os.path.join(base_dir, item["screenshot"]), indent=0, max_w=4.5, max_h=4.0)
                 shots += 1
-            if m.get("example"):
-                d.para(d.run(t("Example from another shop:"), color="555555", size=18), indent=720, keep_next=True)
-                d.image(os.path.join(base_dir, m["example"]), indent=720, max_w=3.5, max_h=3.0)
+            if item.get("example"):
+                d.para(d.run(t("Example from another shop:"), color="555555", size=18), keep_next=True)
+                d.image(os.path.join(base_dir, item["example"]), indent=0, max_w=3.5, max_h=3.0)
+    about = [(label, key) for label, key in (("Platform", "platform"), ("Pages reviewed", "scope"), ("Tools", "tools"))
+             if doc.get(key)]
+    if about:
+        d.para(d.run(t("About this audit"), bold=True, size=24), keep_next=True, before=480, after=60)
+        for label, key in about:
+            d.para(d.run(f"{t(label)}: ", bold=True, **grey) + d.rich(doc[key], **grey), after=40)
     if doc.get("psi"):
         psi_section(d, psi_rows(doc["psi"], base_dir))
     d.save(out_path)
@@ -610,7 +678,7 @@ def main():
         upload["parentId"] = folder
     print("Show this file to the user first: upload it only after they approve it in chat. "
           "Then call the Google Drive connector's create_file with exactly these arguments:")
-    print(json.dumps(upload, indent=2))
+    print(json.dumps(upload, indent=2, ensure_ascii=False))
     if not folder:
         print(f'(No "drive_folder_id" in {CONFIG}: the doc goes to the root of My Drive.)')
 

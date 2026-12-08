@@ -48,6 +48,13 @@ Problems of one kind (fonts, images, delivery) make one finding together.
 
 Field data (CrUX) is what customers experience. When lab and field disagree (lab LCP 12 s, field 1.1 s), quote the field value and treat the lab number as a lead. Small Lighthouse items, such as a few KiB of cache lifetime or 10 ms of font display, never stand alone as findings.
 
+## Googlebot's 2 MB limit
+
+Googlebot indexes only the first 2 MB of an HTML, JS or CSS file, counted uncompressed (sources.md, "Crawling"). The "HTML weight" lines of `http_checks.py` measure the home, category and product HTML, and the `psi.py` Basics line "✗ Over Googlebot's 2 MB limit" lists any HTML, JS or CSS file past it.
+- **HTML over 2 MB (✗):** an SEO finding. High when product items, JSON-LD blocks or many links fall past the limit, which the line counts; Medium when only scripts or the footer do. In `text`, give the uncompressed size and what falls past the limit. Name the cause from the "largest" inline scripts, usually `text/x-magento-init` (swatches and configurable options, a mega menu), and recommend moving that data out of the HTML (loaded on demand) or trimming it. Word it as "Googlebot indexes only the first 2 MB; the last N KiB, with X, fall past it", never "Google cannot see the page": we measure as a guest, and only URL Inspection in the owner's Search Console shows what Google received. Recommend that check in `fix`.
+- **A JS or CSS file over 2 MB:** a finding only when the page's content or links are built by that script, as in a PWA or a client-rendered product grid; Luma and Hyvä pages render their content on the server. Otherwise it is one line in the JavaScript performance finding.
+- **"⚠ close" or under the limit:** not an SEO finding. A heavy HTML is then only a performance cause.
+
 ## Site search
 
 A query that finds nothing, or finds the wrong things first, is normal on any shop and never a finding on its own.

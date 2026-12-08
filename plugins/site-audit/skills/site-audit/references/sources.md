@@ -1,6 +1,6 @@
 # Sources
 
-These sources were already checked for `why` and `evidence`. Each entry quotes the wording found on the page, so quote from here instead of searching again.
+These sources were already checked for `text` and `evidence`. Each entry quotes the wording found on the page, so quote from here instead of searching again.
 
 To add a source for a claim that is not covered here:
 1. Find it with WebSearch.
@@ -22,6 +22,10 @@ Re-check a source before quoting it if it was checked more than about a year ago
 
 - **hreflang:** "Doing so will help Google Search point users to the most appropriate version of your page by language or region." On x-default: "The reserved x-default value is used when no other language/region matches the user's browser setting." https://developers.google.com/search/docs/specialty/international/localized-versions (checked 2026-11-17)
 - **Meta descriptions:** "Identical or similar descriptions on every page of a site aren't helpful when individual pages appear in search results." Also: "Wherever possible, create descriptions that accurately describe the specific page." https://developers.google.com/search/docs/appearance/snippet (checked 2026-11-17)
+
+## Crawling
+
+- **Googlebot file size limit (Google Search Central, "Googlebot"):** "Googlebot crawls the first 2MB of a supported file type, and the first 64MB of a PDF file." Also: "The file size limit is applied on the uncompressed data." Each resource referenced in the HTML (CSS, JavaScript) "is fetched separately", and "each resource fetch is bound by the same file size limit". "Once the cutoff limit is reached, Googlebot stops the fetch and only sends the already downloaded part of the file for indexing consideration." https://developers.google.com/search/docs/crawling-indexing/googlebot (checked 2026-12-04)
 
 ## Structured data
 
