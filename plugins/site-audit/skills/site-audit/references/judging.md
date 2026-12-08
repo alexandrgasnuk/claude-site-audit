@@ -85,23 +85,37 @@ The Walkers' measurements (contrast, tap targets, sticky bars, keyboard, labels)
 - **Sticky bars:** quote the share of the phone screen they take. There is no official limit, so judge it by eye on the screenshot: a bar is a finding when it visibly squeezes the products or covers content.
 - **The law in the EU:** the European Accessibility Act covers e-commerce services. Before citing it, check its status under "Not verified" in sources.md.
 
+## Promises and transparency
+
+The strongest findings on a clean-looking site are often the gaps between what the shop says and what it does. The Walkers record the promises (free shipping from X, delivery times, returns, discounts, "in stock") and check them in the cart and checkout.
+- **A broken promise** is a finding, usually High: free shipping announced but charged at checkout, a discount that does not apply, delivery times or prices that contradict each other between the product page, the FAQ and checkout, an item shown "in stock" that cannot be bought.
+- **Hidden costs and rules:** no shipping cost or threshold anywhere before checkout, return rules or an exchange ban that appear only in the FAQ. A finding, Medium unless the gap is large; extra costs are the top reason for abandoned orders, and an unsatisfying returns policy is named by 13% (Baymard, sources.md "Checkout and conversion").
+- **Wrong totals:** a line sum, a struck-through old price or a total that does not add up for a quantity of two or several products. A BUG.
+
 ## Not findings
 
-Normal behaviour of the platform or of e-commerce. A prospect's developer dismisses these, and the rest of the report with them. Each was rejected in a real audit; add new ones as the user rejects them.
+Two kinds. A prospect's developer dismisses the first kind as untrue, and the rest of the report with it; drop these. The second kind is true but weak; it goes to `minor` at most. Each was rejected in a real audit; add new ones as the user rejects them.
+
+### Untrue or normal: drop
 
 - **Filter and sort response time on category pages.** Magento's layered navigation is rarely cached, because the filter combinations are endless, so a 1–2 s response is normal. It counts only when a filter breaks or shows wrong results.
-- **Shipping cost shown only after the address.** A shop needs the country and postcode to quote it. A finding needs more: no cost even after a valid address, or no hint of the cost anywhere before checkout while the shop ships at very different rates.
+- **Shipping cost quoted only after the address.** A shop needs the country and postcode to quote the exact price. Not having a hint of the cost or the free-shipping threshold anywhere before checkout is a different matter: see "Promises and transparency".
 - **A bot challenge served to PageSpeed Insights or our scripts.** It is our measurement problem, not the shoppers'. Mention it only as a data caveat in `summary`.
-- **Business decisions:** see "A business decision is not a defect" in SKILL.md. Not even `minor`.
+- **Business decisions,** the shop's own choice and not a defect, so not even `minor`: account-only checkout or required registration fields, prices only for logged-in customers, a minimum order, limited shipping regions, the carriers and the shipping prices, the set of payment methods (recommend only express buttons, see "Express payments"), trial subscriptions or welcome offers added to the cart, and a chat greeting that opens by itself. Hiding a cost or breaking a promise is not a choice: see "Promises and transparency".
 - **Sizes that only Lighthouse reports.** Lighthouse can count a file far heavier than Chrome transfers (a 13.7 MiB MP3 that was about 1 MB in DevTools). Quote what Chrome's Network panel or `read_network_requests` shows, or leave the size out.
 - **Errors reached by a typed URL or a side path.** A broken or old `/checkout/`, an error page when guest checkout is off, or a stuck spinner that a shopper never meets, because the cart's main button leads to a working one-step checkout or a sign-in popup. Keep a checkout or flow error only when the main button a shopper presses leads to it.
 - **"Broken" checkout without the required data.** An error or "no shipping methods" before a valid country and postcode are filled in is how checkout works.
 - **Field TTFB as server time.** CrUX TTFB includes DNS, the connection and redirects on the visitor's network. Say "the server takes N s" only from our own timing of an uncached page (`http_checks.py --pages`).
 - **Lab-only observations as facts**, such as a script that only Lighthouse saw loading twice. A Walker or the Prover must have seen it too.
 - **Search tests in another language or script** than the store's own, such as Latin letters on a Greek store.
-- **Overlaps seen at one scroll position only**, such as a floating badge that covers a button for a moment while scrolling. This is a `minor` item at most.
 - **A fact checked on the first product card only**, such as "the most expensive product". Check it against the whole category, sorted or filtered, before you build a finding on it.
 - **Problems of a fallback store.** Missing reviews, other contacts or slower pages on a default "other countries" store are not problems of the store the prospect sells through.
+
+### True but weak: `minor` at most
+
+- **Overlaps seen at one scroll position only**, such as a floating badge that covers a button for a moment while scrolling.
+- **One zero-result query** or a thin empty-results page, when search otherwise works; several failed queries make the search finding instead.
+- **Copy slips:** a typo, a word in another language, a truncated product name.
 
 ## Recommendations to avoid
 

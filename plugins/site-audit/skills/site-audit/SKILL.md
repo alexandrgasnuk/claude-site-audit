@@ -18,7 +18,7 @@ Every call re-sends the whole context, so what a session costs is its number of 
 - **You, the main session:** run the scripts, start the subagents, judge and select the findings, check every proof, write `findings.json`, build the report, get the user's approval and upload it.
 - **Walker** (`site-audit-walker`): walks one part of the site on desktop and mobile and appends raw observations to `walk.md`. Three Walkers run one after another, one per part.
 - **Prover** (`site-audit-prover`): confirms each chosen finding in the browser and saves its proof screenshot.
-- **Reviewer** (`site-audit-reviewer`, Opus at max effort, no browser): the last filter. It drops the findings a prospect's developer would dismiss in one sentence and moves small ones to `minor`, so the user never reads them. It does not rewrite. Its context is small, so the high effort costs little.
+- **Reviewer** (`site-audit-reviewer`, Opus at max effort, no browser): the last filter and the ranker. It drops only what a prospect's developer would dismiss in one sentence, moves small items to `minor` or `ideas`, and ranks what stays, so the report opens with the strongest. It does not rewrite. Its context is small, so the high effort costs little.
 
 Their definitions are in the plugin's `agents/` folder, two levels above this skill (`<skill>/../../agents/`). A definition sets the model, the effort, a turn limit and the instructions, so your prompt carries only the details of this run. Use the agent type exactly as the Agent tool lists it: installed as a plugin, the types carry the plugin's prefix (`site-audit:site-audit-walker`); linked locally, they do not (`site-audit-walker`).
 
@@ -131,15 +131,15 @@ When a Walker returns, read only its part of `walk.md` (`sed -n` from its headin
 
 ### 4. Select the findings
 
-Read `references/judging.md` and `references/sources.md`. Then, from `notes.md`, `walk.md` and the script summaries, pick **up to 15** findings with the most impact on sales, conversion, speed, search visibility or trust. The strongest are problems a prospect can see for themselves in ten seconds, so sales can show them live, and measured problems with a named cause. A generic or unconfirmed item never fills a slot: when the site is genuinely clean, deliver fewer and say why in `summary`. Four or five findings is a guide, not a minimum; never invent one to reach it.
+Read `references/judging.md` and `references/sources.md`. Then, from `notes.md`, `walk.md` and the script summaries, **collect wide**: every candidate that is true goes in, up to 20 findings, 12 minor items and 8 ideas. You filter only for truth here (test artifacts, normal platform behaviour, claims the data does not support); weighing and cutting is the Reviewer's job in Step 7, which keeps the best 15 findings, 8 minor items and 5 ideas. So when unsure whether something is big enough, put it in and let the Reviewer rank it. The strongest findings are problems a prospect can see for themselves in ten seconds, so sales can show them live: broken flows, promises the site breaks (sources: judging.md, "Promises and transparency"), and measured problems with a named cause.
 
-**Never pad the list.** An item that is real but too small for a finding of its own goes to `minor`: one or two sentences each, up to eight. UX, UI and FEATURE items need a screenshot there too, so give each one to the Prover in Step 5. Give each main finding an `impact` of High, Medium or Low for the overview table: High costs sales or rankings now, Medium is clear friction, Low is worth fixing but not urgent.
+**Never invent.** A generic or unconfirmed item never fills a slot: when the site is genuinely clean, the report has fewer findings, more ideas, and says why in `summary`. An item that is real but too small for a finding of its own goes to `minor`: one or two sentences each. UX, UI and FEATURE items need a screenshot there too, so give each one to the Prover in Step 5. Give each main finding an `impact` of High, Medium or Low for the overview table: High costs sales or rankings now, Medium is clear friction, Low is worth fixing but not urgent.
 
 - **One root cause per finding.** Observations that share one fix become one finding; different fixes make separate findings, so a recommendation listing unrelated fixes is several findings.
-- **Performance** usually yields 3–4 findings, one per cause, each with its own measurement (judging.md, "Performance causes").
+- **Performance:** one finding per cause, each with its own measurement (judging.md, "Performance causes"). The scripts make speed problems easy to prove, so they crowd out what shoppers meet; a report rarely needs more than three, and the rest go to `minor`.
 - **A test artifact is not a finding.** For each candidate ask: would a real customer of this store, who did everything right, run into it? A problem that may come from how we tested is not a finding until the Prover confirms it under real conditions: the wrong store or country, a skipped field, a missing postcode, one scroll position, one moment in time. Give it a `verify:` note naming the condition.
 - **Normal platform behaviour is not a finding.** Check each candidate against "Not findings" in judging.md. A prospect's developer will dismiss these, and with them the rest of the report.
-- **A business decision is not a defect.** The prospect's team chose these, and reporting them looks naive, so leave them out entirely, not even in `minor`: account-only checkout or required registration fields, prices only for logged-in customers, a minimum order, limited shipping regions, the set of payment methods, trial subscriptions or welcome offers added to the cart, and a chat greeting that opens by itself. For payments, recommend only express buttons (judging.md, "Express payments"), never one specific missing method.
+- **A business decision is not a defect.** The prospect's team chose these, and reporting them looks naive, so leave the choice itself out entirely, not even in `minor`: account-only checkout or required registration fields, prices only for logged-in customers, a minimum order, limited shipping regions, the carriers and the shipping prices, the set of payment methods, trial subscriptions or welcome offers added to the cart, and a chat greeting that opens by itself. For payments, recommend only express buttons (judging.md, "Express payments"), never one specific missing method. **What the shop hides or breaks is not a decision:** a shipping cost or free-shipping threshold a shopper cannot find before checkout, return rules that appear only late, a promise the checkout does not keep. Those are findings (judging.md, "Promises and transparency").
 - **The customer's journey carries the finding:** what a shopper does and sees ("Proceed to Checkout" opens a sign-in popup). Typed URLs, curl and page config explain the cause; they belong in `evidence`. A problem reached only by a typed URL is not a finding (judging.md, "Not findings").
 - **Advice an expert would give today.** Check each recommendation against "Recommendations to avoid" in judging.md, and leave out any technique you are not sure is still current.
 - **Fixes that scale.** When the fix means manual work across many items (product descriptions, alt texts, meta tags, translations), say how to do it at scale, such as AI-written drafts from the product data with a human review.
@@ -147,13 +147,13 @@ Read `references/judging.md` and `references/sources.md`. Then, from `notes.md`,
 - **Ideas for growth** (`ideas`, up to 5): ways to sell more that are not defects, each starting from something seen on this site (a gift search that returns random products, bestsellers without reviews, no order deadline before a holiday). They give sales a positive topic, so add them on clean sites too. Generic advice that fits any shop stays out.
 - **Sources.** When `references/sources.md` covers a claim, quote it from there. Otherwise find a source with WebSearch, confirm the wording with WebFetch on the page itself, and add it to sources.md with the date.
 
-Order the list: what is broken or measurably slow first, then UX and UI friction, then SEO, accessibility and operations, with suggestions and features last; by impact within each group. Open with a finding the prospect cannot argue with.
+Order the list by what a shop owner would fix first: broken flows and broken promises, then what costs sales every day (friction in search, product, cart and checkout; slow pages with a named cause), then SEO, accessibility and operations, with features last. Open with a finding the prospect cannot argue with and can see in ten seconds.
 
 Write the findings into `audits/<domain>/findings.json` (format below) with one Write, leaving `screenshots` empty; from now on, change the file only with Edit. A finding built on a `check:` line, or on something seen only once, gets a `verify:` note in the Prover's list.
 
 The list is now frozen: a new lead goes to `notes.md` under "Later" and stays out of this report.
 
-**Done when** `findings.json` holds up to 15 findings in that order (fewer than 10 with the reason in `summary`), each with its `impact`, `where`, `devices`, `text`, `fix` and any measurement, steps or error, and the smaller items are in `minor`.
+**Done when** `findings.json` holds up to 20 candidate findings in that order (fewer than 10 with the reason in `summary`), each with its `impact`, `where`, `devices`, `text`, `fix` and any measurement, steps or error, and the smaller items are in `minor`.
 
 ### 5. Proof (Prover)
 
@@ -168,6 +168,8 @@ Start the Prover with `subagent_type: "site-audit-prover"` and a prompt in this 
     <NN> — <title> — <URL> — <desktop|mobile> — show: <the state that must be on screen> — highlight: <element or CSS selector> — verify: <what to confirm first, when needed>
     Minor items to shoot, one per line (UX, UI and FEATURE only; omit the block when there are none):
     m<N> — <text> — <URL> — <desktop|mobile> — show: <state> — highlight: <element>
+
+With more than 10 findings, start the Prover twice, one after the other, so that neither runs out of turns: findings 01–10 in the first run, the rest and the minor items in the second.
 
 When it returns, open every screenshot: the problem must be visible and match the finding.
 - **Failed shots:** send them back to the Prover once more with SendMessage, then drop what still fails.
@@ -196,8 +198,8 @@ Start the Reviewer with `subagent_type: "site-audit-reviewer"` and this prompt:
     Custom rules: <the paths of the custom rule files that exist, or "none">
 
 While it works, end your turn and wait. If it stops at its turn limit without `review.md`, ask it once with SendMessage to write `review.md` now from what it has, with a verdict for every finding. Then read `review.md`:
-- Apply every `drop` and `minor` verdict to `findings.json` with Edit. A finding moved to `minor` gets a short `title` and one or two sentences of `text`, and keeps its first screenshot as `screenshot`.
-- Apply the order, if it names a new opening finding.
+- Apply every `drop`, `minor` and `idea` verdict to `findings.json` with Edit. A finding moved to `minor` or `ideas` gets a short `title` and one or two sentences of `text`, and keeps its first screenshot as `screenshot`. Apply the verdicts on the minor items and ideas too.
+- Reorder the findings as the Reviewer's ranking says. When more than 15 stay, the lowest-ranked go to `minor`; past 8 minor items and 5 ideas, the lowest-ranked leave the report.
 - Keep the titles of the dropped findings for Step 8.
 
 Rebuild the report.

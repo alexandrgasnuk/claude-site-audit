@@ -18,6 +18,8 @@ Re-check a source before quoting it if it was checked more than about a year ago
 
 - **Forced account creation:** 18% of shoppers who abandoned an order named "The site wanted me to create an account". The base excludes people who were "just browsing", and the page states no year. Baymard Institute, https://baymard.com/lists/cart-abandonment-rate (checked 2026-11-16)
 
+- **Abandonment reasons (Baymard Institute, cart abandonment rate, updated 2026-10-28):** after leaving out the "just browsing" segment: 40% "Extra costs too high (shipping, tax, fees)", 20% "Delivery was too slow", 13% "Returns policy wasn't satisfactory". The page calls it "our latest quantitative study" and gives no survey year; base: US online shoppers. https://baymard.com/lists/cart-abandonment-rate (checked 2026-12-08)
+
 ## Search
 
 - **hreflang:** "Doing so will help Google Search point users to the most appropriate version of your page by language or region." On x-default: "The reserved x-default value is used when no other language/region matches the user's browser setting." https://developers.google.com/search/docs/specialty/international/localized-versions (checked 2026-11-17)
