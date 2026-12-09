@@ -9,7 +9,7 @@ effort: xhigh
 The sales team brings this report to calls with the site's owner, a **prospect**, who usually knows their own niche better than we do. Each finding has to hold up in front of them: a specific page, visible **proof**, a business reason to care and a fix an expert would recommend today. A finding without proof stays out of the report, and so does advice the prospect could dismiss as generic, outdated or wrong for their business.
 
 **Input:** a domain or URL, optionally with pages or areas to focus on.
-**Output:** a Google Doc in English (in Ukrainian for a Ukrainian shop, see `lang` under "findings.json") with up to 15 strong findings, up to 5 "Ideas for growth" and a short "Minor fixes" list, plus a status line for the team's tracking sheet.
+**Output:** a Google Doc in English (in Ukrainian for a Ukrainian shop, see `lang` under "findings.json") with up to 15 strong findings and a short "Minor fixes" list (plus up to 5 "Ideas for growth" when the user asks for them in Step 8), plus a status line for the team's tracking sheet.
 
 ## Roles
 
@@ -18,7 +18,7 @@ Every call re-sends the whole context, so what a session costs is its number of 
 - **You, the main session:** run the scripts, start the subagents, judge and select the findings, check every proof, write `findings.json`, build the report, get the user's approval and upload it.
 - **Walker** (`site-audit-walker`): walks one part of the site on desktop and mobile and appends raw observations to `walk.md`. Four Walkers run one after another, one per part; the fourth walks shopper missions written for this shop.
 - **Prover** (`site-audit-prover`): confirms each chosen finding in the browser and saves its proof screenshot.
-- **Reviewer** (`site-audit-reviewer`, Opus at max effort, no browser): the last filter and the ranker. It drops only what a prospect's developer would dismiss in one sentence, moves small items to `minor` or `ideas`, and ranks what stays, so the report opens with the strongest. It does not rewrite. Its context is small, so the high effort costs little.
+- **Reviewer** (`site-audit-reviewer`, Opus at max effort, no browser): the last filter and the ranker. It drops only what a prospect's developer would dismiss in one sentence, moves small items to `minor` and non-defects to the idea leads, and ranks what stays, so the report opens with the strongest. It does not rewrite. Its context is small, so the high effort costs little.
 
 Their definitions are in the plugin's `agents/` folder, two levels above this skill (`<skill>/../../agents/`). A definition sets the model, the effort, a turn limit and the instructions, so your prompt carries only the details of this run. Use the agent type exactly as the Agent tool lists it: installed as a plugin, the types carry the plugin's prefix (`site-audit:site-audit-walker`); linked locally, they do not (`site-audit-walker`).
 
@@ -136,9 +136,9 @@ When a Walker returns, read only its part of `walk.md` (`sed -n` from its headin
 
 ### 4. Select the findings
 
-Read `references/judging.md` and `references/sources.md`. Then, from `notes.md`, `walk.md` and the script summaries, **collect wide**: every candidate that is true goes in, up to 20 findings, 12 minor items and 8 ideas. You filter only for truth here (test artifacts, normal platform behaviour, claims the data does not support); weighing and cutting is the Reviewer's job in Step 7, which keeps the best 15 findings, 8 minor items and 5 ideas. So when unsure whether something is big enough, put it in and let the Reviewer rank it. The strongest findings are problems a prospect can see for themselves in ten seconds, so sales can show them live: broken flows, promises the site breaks (sources: judging.md, "Promises and transparency"), and measured problems with a named cause.
+Read `references/judging.md` and `references/sources.md`. Then, from `notes.md`, `walk.md` and the script summaries, **collect wide**: every candidate that is true goes in, up to 20 findings and 12 minor items. You filter only for truth here (test artifacts, normal platform behaviour, claims the data does not support); weighing and cutting is the Reviewer's job in Step 7, which keeps the best 15 findings and 8 minor items. So when unsure whether something is big enough, put it in and let the Reviewer rank it. The strongest findings are problems a prospect can see for themselves in ten seconds, so sales can show them live: broken flows, promises the site breaks (sources: judging.md, "Promises and transparency"), and measured problems with a named cause.
 
-**Never invent.** A generic or unconfirmed item never fills a slot: when the site is genuinely clean, the report has fewer findings, more ideas, and says why in `summary`. An item that is real but too small for a finding of its own goes to `minor`: one or two sentences each. UX, UI and FEATURE items need a screenshot there too, so give each one to the Prover in Step 5. Give each main finding an `impact` of High, Medium or Low for the overview table: High costs sales or rankings now, Medium is clear friction, Low is worth fixing but not urgent.
+**Never invent.** A generic or unconfirmed item never fills a slot: when the site is genuinely clean, the report has fewer findings and says why in `summary`; Step 8 then offers the ideas. An item that is real but too small for a finding of its own goes to `minor`: one or two sentences each. UX, UI and FEATURE items need a screenshot there too, so give each one to the Prover in Step 5. Give each main finding an `impact` of High, Medium or Low for the overview table: High costs sales or rankings now, Medium is clear friction, Low is worth fixing but not urgent.
 
 - **One root cause per finding.** Observations that share one fix become one finding; different fixes make separate findings, so a recommendation listing unrelated fixes is several findings.
 - **Performance:** one finding per cause, each with its own measurement (judging.md, "Performance causes"). The scripts make speed problems easy to prove, so they crowd out what shoppers meet; a report rarely needs more than three, and the rest go to `minor`.
@@ -149,7 +149,7 @@ Read `references/judging.md` and `references/sources.md`. Then, from `notes.md`,
 - **Advice an expert would give today.** Check each recommendation against "Recommendations to avoid" in judging.md, and leave out any technique you are not sure is still current.
 - **Fixes that scale.** When the fix means manual work across many items (product descriptions, alt texts, meta tags, translations), say how to do it at scale, such as AI-written drafts from the product data with a human review.
 - **Features** need a reason on this site: competitors or marketplaces offer it, reviews or customer questions ask for it, or the catalogue clearly calls for it. Two at most.
-- **Ideas for growth** (`ideas`, up to 5): ways to sell more that are not defects, each starting from something seen on this site (a gift search that returns random products, bestsellers without reviews, no order deadline before a holiday). They give sales a positive topic, so add them on clean sites too. Generic advice that fits any shop stays out.
+- **Idea leads:** ways to sell more that are not defects, each starting from something seen on this site (a gift search that returns random products, bestsellers without reviews, no order deadline before a holiday). They stay out of `findings.json`: list them in `notes.md` under "## Idea leads", one line each with the page, for the optional ideas pass in Step 8. Generic advice that fits any shop stays out.
 - **Sources.** When `references/sources.md` covers a claim, quote it from there. Otherwise find a source with WebSearch, confirm the wording with WebFetch on the page itself, and add it to sources.md with the date.
 
 Order the list by what a shop owner would fix first: broken flows and broken promises, then what costs sales every day (friction in search, product, cart and checkout; slow pages with a named cause), then SEO, accessibility and operations, with features last. Open with a finding the prospect cannot argue with and can see in ten seconds.
@@ -173,8 +173,6 @@ Start the Prover with `subagent_type: "site-audit-prover"` and a prompt in this 
     <NN> — <title> — <URL> — <desktop|mobile> — show: <the state that must be on screen> — highlight: <element or CSS selector> — verify: <what to confirm first, when needed>
     Minor items to shoot, one per line (UX, UI and FEATURE only; omit the block when there are none):
     m<N> — <text> — <URL> — <desktop|mobile> — show: <state> — highlight: <element>
-    Ideas to shoot, one per line (those a picture of this shop makes clearer; omit the block when there are none):
-    i<N> — <text> — <URL> — <desktop|mobile> — show: <state> — highlight: <element>
 
 With more than 10 findings, start the Prover twice, one after the other, so that neither runs out of turns: findings 01–10 in the first run, the rest and the minor items in the second.
 
@@ -182,7 +180,7 @@ When it returns, open every screenshot: the problem must be visible and match th
 - **Failed shots:** send them back to the Prover once more with SendMessage, then drop what still fails.
 - **Not reproduced:** a finding the Prover could not reproduce leaves the report, unless a measurement or the exact error text proves it.
 
-Add the files to `screenshots` in `findings.json`, and each minor item's or idea's file to its `screenshot`. A UX, UI or FEATURE minor item the Prover could not reproduce or shoot leaves the report.
+Add the files to `screenshots` in `findings.json`, and each minor item's file to its `screenshot`. A UX, UI or FEATURE minor item the Prover could not reproduce or shoot leaves the report.
 
 UX, UI and FEATURE findings and minor items always need a screenshot; `build_report.py` refuses them without one. For a missing feature, the screenshot shows the place on this shop where it would be, such as the area under "Add to cart" without express buttons. For performance, console and SEO findings, the measurement, the exact error text or the script output is the proof; add a screenshot when it makes the point faster.
 
@@ -205,8 +203,8 @@ Start the Reviewer with `subagent_type: "site-audit-reviewer"` and this prompt:
     Custom rules: <the paths of the custom rule files that exist, or "none">
 
 While it works, end your turn and wait. If it stops at its turn limit without `review.md`, ask it once with SendMessage to write `review.md` now from what it has, with a verdict for every finding. Then read `review.md`:
-- Apply every `drop`, `minor` and `idea` verdict to `findings.json` with Edit. A finding moved to `minor` or `ideas` gets a short `title` and one or two sentences of `text`, and keeps its first screenshot as `screenshot`. Apply the verdicts on the minor items and ideas too.
-- Reorder the findings as the Reviewer's ranking says. When more than 15 stay, the lowest-ranked go to `minor`; past 8 minor items and 5 ideas, the lowest-ranked leave the report.
+- Apply every `drop` and `minor` verdict to `findings.json` with Edit. A finding moved to `minor` gets a short `title` and one or two sentences of `text`, and keeps its first screenshot as `screenshot`. A finding with the `idea` verdict leaves `findings.json` and goes to "## Idea leads" in `notes.md`. Apply the verdicts on the minor items too.
+- Reorder the findings as the Reviewer's ranking says. When more than 15 stay, the lowest-ranked go to `minor`; past 8 minor items, the lowest-ranked leave the report.
 - Keep the titles of the dropped findings for Step 8.
 
 Rebuild the report.
@@ -217,9 +215,19 @@ Rebuild the report.
 
 The Drive connector cannot change a Google Doc once it exists, so every correction happens here, on the local file.
 
-1. Give the user the path to the `.docx` and the findings, one line each: number, category, impact, title, page. Add the `ideas` and the `minor` items in one line each, and one line "Reviewer dropped: <titles>", so the user can bring one back.
-2. Wait for their answer.
-3. Apply each change they ask for to `findings.json` with Edit, rebuild, and show the list again.
+1. Give the user the path to the `.docx` and the findings, one line each: number, category, impact, title, page. Add the `minor` items in one line each, and one line "Reviewer dropped: <titles>", so the user can bring one back.
+2. **Offer the ideas pass** when the report has fewer than 6 findings and `notes.md` has idea leads: say how many leads there are, name the three strongest in a few words, and ask whether to add an "Ideas for growth" section. With 6 or more findings, mention only the number of leads in one line. The person running the audit decides; never run the pass unasked.
+3. Wait for their answer.
+4. Apply each change they ask for to `findings.json` with Edit, rebuild, and show the list again. When they ask for ideas, run the ideas pass below first.
+
+**Ideas pass** (only when the user asks):
+- From "## Idea leads" in `notes.md` and the observations in `walk.md`, pick up to 5 ideas that start from something seen on this site and would not fit any shop. Write them to `ideas` in `findings.json` with Edit (format below), strongest first.
+- Ideas that a picture of this shop makes clearer go to the Prover in one short run, with the usual prompt and this block instead of findings:
+
+      Ideas to shoot, one per line:
+      i<N> — <text> — <URL> — <desktop|mobile> — show: <state> — highlight: <element>
+
+  Open each shot, add it as the idea's `screenshot`, and leave out a shot that does not show the point. Then rebuild and show the list again.
 
 A run with no one to ask stops here with `Status: Awaiting approval · Report: <local path> · Findings: <N>`.
 
@@ -296,7 +304,7 @@ Rules the script enforces:
 - UX, UI and FEATURE findings carry at least one screenshot.
 - `psi` (top level): the saved `psi.py` JSON files of the three pages, home, category and product, as paths relative to the audit folder (`psi/<page>-mobile.json`, `psi/<page>-desktop.json`). The report ends with a "Performance data" section built from them: real-user Core Web Vitals and the lab results, with links to run PageSpeed Insights again. Quote performance numbers in findings from these same files, so the findings and the table agree.
 - `example` (optional, in a finding, an idea or a minor item): a picture of how the feature looks on another shop, shown under the screenshots with the caption "Example from another shop". Copy it from `<skill>/templates/examples/` into `shots/` and give its path, such as `"example": "shots/express-buttons.png"`. judging.md says which item uses which file.
-- `ideas` (optional, top level): up to 5 items, each `{"title", "text"}` with an optional `screenshot` and `example`, shown under "Ideas for growth". An idea is a way to sell more that starts from something seen on this site, such as a search that fails for gift queries or product pages without reviews; never generic advice that fits any shop.
+- `ideas` (optional, top level): up to 5 items, each `{"title", "text"}` with an optional `screenshot` and `example`, shown under "Ideas for growth". Added only by the ideas pass in Step 8, at the user's request. An idea is a way to sell more that starts from something seen on this site, such as a search that fails for gift queries or product pages without reviews; never generic advice that fits any shop.
 - `minor` (optional, top level): up to 8 items, each `{"category", "title", "text"}`: a short title of a few words and one or two sentences, plus `"screenshot": "shots/m<N>-<name>.png"`, required for UX, UI and FEATURE items, and an optional `example`. The report shows them under "Minor fixes".
 - `caveat` (optional): for a finding that depends on the time of day or a campaign, worded so the prospect can read it too, such as "Seen at 03:20 site time; during business hours the bar may not show." The report shows it as a note.
 - Files written before 1.3.0 with `observed`, `why` and `recommendation` still build: the script joins `observed` and `why` into `text` and uses `recommendation` as `fix`.
