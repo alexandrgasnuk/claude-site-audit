@@ -16,7 +16,7 @@ The sales team brings this report to calls with the site's owner, a **prospect**
 Every call re-sends the whole context, so what a session costs is its number of calls times its context size. That is why the browser work runs in short subagents, each with a small context of its own, and why the main session makes few calls.
 
 - **You, the main session:** run the scripts, start the subagents, judge and select the findings, check every proof, write `findings.json`, build the report, get the user's approval and upload it.
-- **Walker** (`site-audit-walker`): walks one part of the site on desktop and mobile and appends raw observations to `walk.md`. Three Walkers run one after another, one per part.
+- **Walker** (`site-audit-walker`): walks one part of the site on desktop and mobile and appends raw observations to `walk.md`. Four Walkers run one after another, one per part; the fourth walks shopper missions written for this shop.
 - **Prover** (`site-audit-prover`): confirms each chosen finding in the browser and saves its proof screenshot.
 - **Reviewer** (`site-audit-reviewer`, Opus at max effort, no browser): the last filter and the ranker. It drops only what a prospect's developer would dismiss in one sentence, moves small items to `minor` or `ideas`, and ranks what stays, so the report opens with the strongest. It does not rewrite. Its context is small, so the high effort costs little.
 
@@ -87,7 +87,9 @@ If the site does not load for a customer (DNS failure, 5xx, endless bot challeng
 
 Identify the platform and theme (browser.md, "Platform fingerprints"). Write it into `notes.md` together with the chosen store (domain and country), both tab ids and the site's local time. From here on, `<domain>` means the chosen store's domain, and the scripts and agents use it.
 
-**Done when** the chosen store's home page renders in a clean incognito session in both tabs, and `notes.md` holds the store, the platform, the tab ids and the local time; or the site is reported as unauditable with a reason.
+**Missions.** From the home page, the menu and the season, write 4–6 shopper missions for this shop into `notes.md` under "Missions". A mission is a concrete goal a real customer of this store has, with a budget, a person or a deadline where it fits, and it runs into the places where shops break: several products, a delivery choice, an item that is out of stock, a gift, a question before buying. For a toy shop: "a gift for a 5-year-old girl under 1000 UAH, delivered to Kyiv before New Year"; "LEGO, a scooter and a doll in one order, the scooter picked up in a store"; "the scooter I want is out of stock: what now?"; "before paying, find out what delivery costs and how to return a toy"; "buy a gift card"; "find the nearest store and call it from my phone". Note also the URLs of the delivery, returns and FAQ pages, gift cards and store locator, when the site has them.
+
+**Done when** the chosen store's home page renders in a clean incognito session in both tabs, and `notes.md` holds the store, the platform, the tab ids, the local time and the missions; or the site is reported as unauditable with a reason.
 
 ### 2. Measure
 
@@ -103,13 +105,14 @@ Mobile results matter most. Treat each number as a lead: a poor LCP becomes a fi
 
 **Done when** all three scripts have finished (or their failure is recorded) and their key facts are in `notes.md`.
 
-### 3. Walk (three Walkers)
+### 3. Walk (four Walkers)
 
-Walk the site in three parts, one Walker each, one after another:
+Walk the site in four parts, one Walker each, one after another:
 
-1. Home, header and menu, footer and links
+1. Home, header and menu, footer and links, and the shop's promises: every claim about shipping, delivery times, returns, discounts and stock, from the header bar, banners, footer and the delivery, returns and FAQ pages
 2. Search and category
-3. Product, cart, checkout up to the order (with test data), 404, account and contact pages (look only)
+3. Product, cart, checkout up to the order (with test data), 404, account and contact pages (look only), with the cart stress test, and the promises of part 1 checked in the cart and checkout
+4. Missions: the missions from `notes.md`, each walked from the home page as a shopper would, mostly on mobile, and the pages they lead to that parts 1–3 did not cover (out-of-stock products, gift cards, store locator, empty search results)
 
 Each part covers desktop and mobile. Start each Walker with `subagent_type: "site-audit-walker"` and a prompt in this shape:
 
@@ -117,17 +120,19 @@ Each part covers desktop and mobile. Start each Walker with `subagent_type: "sit
     Audit folder: <absolute path of audits/<domain>>
     Site: <domain>: <what it sells, the platform, anything a guest sees differently, such as hidden prices>
     Store: <the chosen store and the country to pick wherever the site asks>
-    Part <N> of 3: <its page types>
+    Part <N> of 4: <its page types>
     Tabs: desktop <id>, mobile <id> (<DevTools emulation of a named phone, or the frame from browser.md>)
     Pages: <the URLs for this part>
     Search terms (part 2): <in the store's own language and script, taken from its category names and product titles: a product type it sells, a customer's word for a need it serves, a common misspelling in that language, one request in a shopper's own words>
+    Promises (part 3): <the promise lines of part 1, copied from walk.md>
+    Missions (part 4): <the missions from notes.md, one per line>
     Leads: <facts from the scripts about these pages, such as the LCP element and LCP note on mobile, console errors, layout-shift culprits, a slow page>
     Site time zone: <zone>
     Custom rules: <the custom rules about walking and checks, or "none">
 
 When a Walker returns, read only its part of `walk.md` (`sed -n` from its heading), then start the next part. A Walker that stopped at its turn limit leaves its part unfinished. Either continue it once with SendMessage, or add what is left to the next part's prompt.
 
-**Done when** `walk.md` holds all three parts, each with entries for its page types on desktop and mobile.
+**Done when** `walk.md` holds all four parts: parts 1–3 with entries for their page types on desktop and mobile, part 4 with a result for every mission.
 
 ### 4. Select the findings
 
@@ -168,6 +173,8 @@ Start the Prover with `subagent_type: "site-audit-prover"` and a prompt in this 
     <NN> — <title> — <URL> — <desktop|mobile> — show: <the state that must be on screen> — highlight: <element or CSS selector> — verify: <what to confirm first, when needed>
     Minor items to shoot, one per line (UX, UI and FEATURE only; omit the block when there are none):
     m<N> — <text> — <URL> — <desktop|mobile> — show: <state> — highlight: <element>
+    Ideas to shoot, one per line (those a picture of this shop makes clearer; omit the block when there are none):
+    i<N> — <text> — <URL> — <desktop|mobile> — show: <state> — highlight: <element>
 
 With more than 10 findings, start the Prover twice, one after the other, so that neither runs out of turns: findings 01–10 in the first run, the rest and the minor items in the second.
 
@@ -175,7 +182,7 @@ When it returns, open every screenshot: the problem must be visible and match th
 - **Failed shots:** send them back to the Prover once more with SendMessage, then drop what still fails.
 - **Not reproduced:** a finding the Prover could not reproduce leaves the report, unless a measurement or the exact error text proves it.
 
-Add the files to `screenshots` in `findings.json`, and each minor item's file to its `screenshot`. A UX, UI or FEATURE minor item the Prover could not reproduce or shoot leaves the report.
+Add the files to `screenshots` in `findings.json`, and each minor item's or idea's file to its `screenshot`. A UX, UI or FEATURE minor item the Prover could not reproduce or shoot leaves the report.
 
 UX, UI and FEATURE findings and minor items always need a screenshot; `build_report.py` refuses them without one. For a missing feature, the screenshot shows the place on this shop where it would be, such as the area under "Add to cart" without express buttons. For performance, console and SEO findings, the measurement, the exact error text or the script output is the proof; add a screenshot when it makes the point faster.
 

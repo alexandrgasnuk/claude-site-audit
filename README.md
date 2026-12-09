@@ -18,13 +18,14 @@ Then come up to 5 "Ideas for growth", a "Minor fixes" list and the PageSpeed Ins
    - PageSpeed Insights, median of 3 runs per page, mobile and desktop;
    - HTTP checks: redirects, 404, robots.txt, page cache;
    - an SEO crawl of the sitemap.
-2. **Walk:** three Walker agents (Sonnet) go through the shop one after another, in a desktop tab and a mobile tab:
-   - home, header and footer;
+2. **Walk:** four Walker agents (Sonnet) go through the shop one after another, in a desktop tab and a mobile tab:
+   - home, header and footer, and every promise the shop makes about shipping, returns and discounts;
    - search and category pages;
-   - product, cart and checkout.
-3. **Select:** the main session (Opus) picks the findings and drops test artifacts and normal platform behaviour.
+   - product, cart and checkout, with a cart of three products, every delivery method and the promises checked against the totals;
+   - 4–6 shopper missions written for this shop, such as "a gift for a 5-year-old under 1000 UAH before New Year".
+3. **Collect:** the main session (Opus) collects every true candidate, up to 20 findings, 12 minor items and 8 ideas, and drops only test artifacts and normal platform behaviour.
 4. **Prove:** the Prover agent (Sonnet) reproduces each finding and takes a proof screenshot.
-5. **Filter:** the Reviewer agent (Opus, max effort) reads the built report and drops the findings a prospect's developer would dismiss in one sentence: test artifacts, advice the site already follows, normal platform behaviour, claims the proof does not support, generic advice. Small but valid ones move to the minor list. You see one line with what it dropped, so you can bring a finding back.
+5. **Rank:** the Reviewer agent (Opus, max effort) drops what a prospect's developer would dismiss as untrue, moves weak items to the minor list or the ideas, and ranks the rest by what sales can show live, what costs money now and what the proof supports. The report keeps the top 15 findings, 8 minor items and 5 ideas. You see one line with what it dropped, so you can bring a finding back.
 6. **Approve:** you get the `.docx` and a one-line-per-finding list. Changes are made locally until you approve, and only then is the report uploaded.
 
 ## Requirements

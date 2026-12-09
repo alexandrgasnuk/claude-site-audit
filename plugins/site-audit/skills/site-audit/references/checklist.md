@@ -205,6 +205,32 @@ Note also the opposite: no way back to the menu, search or cart on a long page, 
 - Record every query with its result in one line: the number of results and whether the first ones fit. The main session judges the queries together, not one by one.
 - Note the search engine behind the box, from the network requests: Magento's own (`/search/ajax/suggest`, `catalogsearch`) or a service such as Algolia, Klevu or Doofinder; and whether the shop already has a chat or shopping assistant.
 
+## Promises (part 1)
+
+Record every claim the shop makes about money and delivery, in its own words and with where it stands: the header bar, banners, the footer, product badges, and the delivery, returns and FAQ pages (read those with `get_page_text`). Free shipping and its threshold, delivery times and prices per method, returns and exchange rules, discounts and their conditions, "in stock" and pickup. One line each:
+
+`- promise: "<the shop's words>" — <where> — <the condition, such as a threshold or a country>`
+
+Note contradictions between pages as you meet them: two prices or delivery times for the same thing.
+
+## Cart stress test (part 3)
+
+A shop with one product in the cart rarely shows its bugs. With test data and never the final button:
+1. Add three products from different categories, one of them from a sale and, when the site shows store stock, one available only in a store.
+2. Set one quantity to 2.
+3. **Totals:** on Magento, read the cart from the customer data the theme already keeps, instead of parsing the page:
+   ```js
+   (() => { const c = JSON.parse(localStorage['mage-cache-storage'] || '{}').cart || {};
+     const val = v => (v && typeof v === 'object') ? (v.incl_tax ?? v.excl_tax) : v;
+     const items = (c.items || []).map(i => ({name: i.product_name, qty: i.qty, price: val(i.product_price_value)}));
+     const sum = items.reduce((s, i) => s + i.qty * (+i.price || 0), 0);
+     return {items, sum: Math.round(sum * 100) / 100, subtotal: c.subtotalAmount}; })()
+   ```
+   `sum` must equal `subtotal`, and the screen must show the same. On other platforms, compare the numbers on screen. Check also that a struck-through old price is higher than the new one for the same quantity.
+4. In checkout, choose each delivery method in turn, pickup included, and record the delivery cost and the total for each. Watch for an order split into several parts, a "free" label where a cost applies, and a total that changes without a reason.
+5. Check each promise from your prompt here: is free shipping free above its threshold, do delivery times and prices match what the shop announced?
+6. Try an invalid promo code and read the message. On mobile, remove an item from the cart: the button must be visible without guessing.
+
 ## Cart and checkout (guest)
 
 - **Cart:** the layout, where the totals sit, editing quantities, the coupon field.
@@ -212,6 +238,19 @@ Note also the opposite: no way back to the menu, search or cart on a long page, 
 - An error or "no shipping methods" counts only after the country and a valid postcode are filled in.
 - **Express payments:** the snippet under "Express payments", in the mini-cart, the cart and at the top of checkout.
 - **Account-only checkout:** this is usually deliberate. Record what a guest sees; the main session decides.
+
+## Missions (part 4)
+
+Walk each mission from the home page as that customer would, by clicking, mostly in the mobile tab, and stop where the mission is done or where a real customer would give up. Record one result line per mission, then the problems on the way as usual entries:
+
+`- mission: <the goal> — done | gave up at <step> — <the number of steps or screens> — <what helped or got in the way>`
+
+On the way, open what the missions lead to and parts 1–3 may have skipped:
+- **Out of stock:** a product that cannot be bought: is there a "notify me" option, and does its window work (the button visible, the field labelled; open it, never submit it)? Are similar products offered?
+- **Gift cards:** can a guest buy one now, in which values?
+- **Stores and contacts on mobile:** phone numbers as `tel:` links, directions, opening hours.
+- **Empty search results:** what the page offers instead.
+- **Sold out in a filter:** filter by a size or option and check that the first products can be bought in it.
 
 ## Express payments
 
